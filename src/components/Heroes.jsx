@@ -1,0 +1,662 @@
+import { useState, useEffect } from "react";
+import { HEROES, FACTIONS, RARITY, TIERS, heroById } from "../game/data.js";
+import { heroStats, skillList } from "../game/engine.js";
+import { heroSprite } from "../game/sprites.js";
+import {
+    levelCost,
+    heroPower,
+    MAX_LEVEL,
+    MAX_STARS,
+    CARDS_PER_STAR,
+} from "../game/economy.js";
+import { Burst } from "./Fx.jsx";
+
+const ORDER = Object.fromEntries([...TIERS].reverse().map((t, i) => [t, i])); // best tier first
+const FKEYS = Object.keys(FACTIONS);
+const fmt = (n) => Math.floor(n).toLocaleString();
+const ULT_TEXT = {
+    aoe: (m) => `Hits every enemy for ${m}x ATK`,
+    single: (m) => `Hits the strongest enemy for ${m}x ATK`,
+    heal: (m) => `Heals the team 35% and hits every enemy for ${m}x ATK`,
+    finale: (m, d) =>
+        `Hits every enemy ${d.hits} times for ${m}x ATK in total, and time stands still while it plays`,
+};
+const SKILL_TITLE = ["SKILL I", "SKILL II", "ULTIMATE"];
+
+const CMP = {
+    rarity: (a, b) =>
+        ORDER[a.rarity] - ORDER[b.rarity] ||
+        FKEYS.indexOf(a.faction) - FKEYS.indexOf(b.faction) ||
+        a.alias.localeCompare(b.alias),
+    name: (a, b) => a.alias.localeCompare(b.alias),
+    faction: (a, b) =>
+        FKEYS.indexOf(a.faction) - FKEYS.indexOf(b.faction) ||
+        ORDER[a.rarity] - ORDER[b.rarity] ||
+        a.alias.localeCompare(b.alias),
+};
+const SORTS = [
+    ["rarity", "RARITY"],
+    ["name", "NAME"],
+    ["faction", "FACTION"],
+    ["power", "POWER"],
+];
+
+// Split an already-sorted list into headed sections (only when sorting by rarity or faction).
+function groupBy(list, sort) {
+    if (sort !== "rarity" && sort !== "faction")
+        return [{ key: "all", title: null, items: list }];
+    const out = [];
+    list.forEach((h) => {
+        const k = sort === "rarity" ? h.rarity : h.faction;
+        let g = out[out.length - 1];
+        if (!g || g.key !== k) {
+            g = {
+                key: k,
+                title: sort === "rarity" ? k : FACTIONS[k].name,
+                color: sort === "rarity" ? RARITY[k].color : FACTIONS[k].color,
+                items: [],
+            };
+            out.push(g);
+        }
+        g.items.push(h);
+    });
+    return out;
+}
+
+const Stars = ({ n }) => (
+    <div className="stars">
+        {"★".repeat(n)}
+        <span>{"★".repeat(MAX_STARS - n)}</span>
+    </div>
+);
+
+// Full details live here, opened by clicking a hero card.
+function HeroModal({ hero: h, prog, gold, onLevel, onStarUp, onClose }) {
+    const cur = heroStats(h.id, prog);
+    const nxt = heroStats(h.id, { ...prog, lvl: prog.lvl + 1 });
+    const cost = levelCost(prog.lvl);
+    const maxed = prog.lvl >= MAX_LEVEL;
+    const maxStars = prog.stars >= MAX_STARS;
+    const cards = prog.cards || 0;
+    const starReady = !maxStars && cards >= CARDS_PER_STAR;
+    const [frame, setFrame] = useState(0); // idle animation: alternate the two idle poses
+    useEffect(() => {
+        const t = setInterval(() => setFrame((f) => 1 - f), 450);
+        return () => clearInterval(t);
+    }, []);
+
+    const [fx, setFx] = useState(null); // { kind, n }: reward effect to play (n changes every time so it replays)
+    const doLevel = () => {
+        onLevel(h.id);
+        setFx({ kind: "level", n: Date.now() });
+    };
+    const doStar = () => {
+        onStarUp(h.id);
+        setFx({ kind: "star", n: Date.now() });
+    };
+
+    return (
+        <div className="modal" onClick={onClose}>
+            <div
+                className="modal-box hero-modal"
+                style={{ "--r": RARITY[h.rarity].color }}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <button className="x" onClick={onClose}>
+                    ✕
+                </button>
+                <div className="hm-left">
+                    {fx && <Burst key={`b${fx.n}`} kind={fx.kind} />}
+                    <div
+                        key={`s${fx?.n}`}
+                        className={`hm-wrap ${fx ? `pop-${fx.kind}` : ""}`}
+                    >
+                        <img
+                            className="px hm-idle"
+                            src={heroSprite(h, frame ? "idle1" : "idle0")}
+                            alt={h.alias}
+                            style={
+                                h.look.aura
+                                    ? {
+                                          filter: `drop-shadow(0 0 6px ${h.look.aura})`,
+                                      }
+                                    : undefined
+                            }
+                        />
+                    </div>
+                    <div className="hm-name">
+                        {h.alias.toUpperCase()} <em>{h.rarity}</em>
+                    </div>
+                    <div style={{ color: FACTIONS[h.faction].color }}>
+                        {h.title}
+                    </div>
+                    <div className="muted">{FACTIONS[h.faction].name}</div>
+                    <Stars n={prog.stars} />
+                </div>
+                <div
+                    className="hm-<div key={`r${fx?.n}`} className={`hm-right ${fx ? `flash-${fx.kind}` : ''}`}>
+"
+                >
+                    <div className="srow">
+                        <span>LEVEL</span>
+                        <b>{prog.lvl}</b>
+                    </div>
+                    <div className="srow">
+                        <span>HP</span>
+                        <b>
+                            {fmt(cur.hp)}
+                            {!maxed && <small>→ {fmt(nxt.hp)}</small>}
+                        </b>
+                    </div>
+                    <div className="srow">
+                        <span>ATK</span>
+                        <b>
+                            {fmt(cur.atk)}
+                            {!maxed && <small>→ {fmt(nxt.atk)}</small>}
+                        </b>
+                    </div>
+                    <div className="srow">
+                        <span>ATTACKS EVERY</span>
+                        <b>{(h.spd / 1000).toFixed(1)}s</b>
+                    </div>
+                    <div className="srow">
+                        <span>POWER</span>
+                        <b>{fmt(heroPower(h.id, prog))}</b>
+                    </div>
+                    {skillList(h).map(({ slot, def, max }) => (
+                        <div key={slot} className="ultbox">
+                            <small>
+                                {SKILL_TITLE[slot]} · {max} ENERGY
+                            </small>
+                            <br />
+                            <b>{def.name}</b>
+                            <br />
+                            {ULT_TEXT[def.type](def.mult, def)}
+                        </div>
+                    ))}
+                    <div className={`cbar tall ${starReady ? "ready" : ""}`}>
+                        <div
+                            style={{
+                                width: `${maxStars ? 100 : Math.min(100, (cards / CARDS_PER_STAR) * 100)}%`,
+                            }}
+                        />
+                        <span>
+                            {maxStars
+                                ? "MAX STARS"
+                                : `CARDS ${cards}/${CARDS_PER_STAR}`}
+                        </span>
+                    </div>
+                    <div className="hbtns">
+                        {!maxStars && (
+                            <button
+                                className="btn gold"
+                                disabled={!starReady}
+                                onClick={doStar}
+                            >
+                                ★ STAR UP
+                            </button>
+                        )}
+                        <button
+                            className="btn green"
+                            disabled={maxed || gold < cost}
+                            onClick={() => {
+                                doLevel();
+                                onLevel(h.id);
+                            }}
+                        >
+                            {maxed
+                                ? "MAX LEVEL"
+                                : `LEVEL UP ● ${fmt(cost)} golds`}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default function Heroes({
+    save,
+    teamLocked = false,
+    onLevel,
+    onSetTeam,
+    onStarUp,
+    onClose,
+}) {
+    const [tab, setTab] = useState("mine"); // mine | index
+    const [sort, setSort] = useState("rarity");
+    const [sel, setSel] = useState(null); // hero id whose details are open
+    const [q, setQ] = useState(""); // name search (only matches heroes you own: undiscovered ones stay hidden)
+    const [tierF, setTierF] = useState(null); // null = all tiers
+    const [shut, setShut] = useState({}); // collapsed sections, keyed by tab + section
+    const [info, setInfo] = useState(false); // the collection details popup (index tab)
+    const [drag, setDrag] = useState(null); // { id, from } while a hero is being dragged (from = slot index, or null when from the list)
+    const [over, setOver] = useState(null); // slot index (or 'list') under the pointer
+
+    // drop a hero on a slot: move / swap inside the team, or bring one in from the list
+    const dropOnSlot = (to) => {
+        if (!drag || teamLocked) {
+            endDrag();
+            return;
+        }
+        const t = [...save.team];
+        const occupant = t[to];
+        if (drag && !teamLocked && drag.from !== null && teamCount > 1) {
+            t[drag.from] = occupant;
+            t[to] = drag.id;
+        } else {
+            const idx = t.indexOf(drag.id);
+            if (idx >= 0) t[idx] = occupant;
+            t[to] = drag.id;
+        }
+        onSetTeam(t);
+        setDrag(null);
+        setOver(null);
+    };
+    // drop a team hero back on the list: take it off the team (one hero must stay)
+    const dropOnList = () => {
+        if (drag && drag.from !== null && teamCount > 1) {
+            const t = [...save.team];
+            t[drag.from] = null;
+            onSetTeam(t);
+        }
+        setDrag(null);
+        setOver(null);
+    };
+    const endDrag = () => {
+        setDrag(null);
+        setOver(null);
+    };
+    const teamCount = save.team.filter(Boolean).length;
+    const power = (h) => heroPower(h.id, save.owned[h.id]);
+    const eff = tab === "index" && sort === "power" ? "rarity" : sort; // power sort only makes sense for owned heroes
+    const sorter = eff === "power" ? (a, b) => power(b) - power(a) : CMP[eff];
+    const owned = HEROES.filter((h) => save.owned[h.id]).sort(sorter);
+    const locked = HEROES.filter((h) => !save.owned[h.id]).sort(CMP.rarity);
+    // Index sorted by faction or rarity: hidden heroes join their faction group (still shown only as "?")
+    const merge = tab === "index" && (eff === "faction" || eff === "rarity");
+    const query = q.trim().toLowerCase();
+    const filtering = !!query || !!tierF;
+    const byTier = (h) => !tierF || h.rarity === tierF;
+    const ownedF = owned.filter(
+        (h) => byTier(h) && (!query || h.alias.toLowerCase().includes(query)),
+    );
+    const lockedF = query ? [] : locked.filter(byTier);
+    const shown = merge ? [...ownedF, ...lockedF].sort(CMP[eff]) : ownedF;
+    const teamPower = owned
+        .filter((h) => save.team.includes(h.id))
+        .reduce((s, h) => s + power(h), 0);
+    const rarityCount = (r) =>
+        `${owned.filter((h) => h.rarity === r).length}/${HEROES.filter((h) => h.rarity === r).length}`;
+    const selHero = sel && heroById(sel);
+    const sorts = SORTS.filter(([k]) => tab === "mine" || k !== "power");
+
+    const card = (h, showLevel) => {
+        const prog = save.owned[h.id];
+        const rc = RARITY[h.rarity].color;
+        if (!prog) {
+            return (
+                <div
+                    key={h.id}
+                    className="hc locked"
+                    style={{ "--r": rc, "--f": "#4a4380" }}
+                >
+                    <div className="plate">
+                        <span className="qm">?</span>
+                        <em className="pill">{h.rarity}</em>
+                    </div>
+                    <div className="hn">???</div>
+                </div>
+            );
+        }
+        const inTeam = save.team.includes(h.id);
+        const ready =
+            prog.stars < MAX_STARS && (prog.cards || 0) >= CARDS_PER_STAR;
+        return (
+            <div
+                key={h.id}
+                className={`hc ${inTeam ? "inteam" : ""} ${drag?.id === h.id ? "dragging" : ""} ${RARITY[h.rarity].glow ? "glowing" : ""}`}
+                style={{ "--r": rc, "--f": FACTIONS[h.faction].color }}
+                onClick={() => setSel(h.id)}
+                draggable={tab === "mine" && !teamLocked}
+                onDragStart={(e) => {
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", h.id);
+                    setDrag({ id: h.id, from: null });
+                }}
+                onDragEnd={endDrag}
+            >
+                <div className="plate">
+                    <img
+                        className="px"
+                        draggable={false}
+                        src={heroSprite(h)}
+                        alt=""
+                        style={
+                            h.look.aura
+                                ? {
+                                      filter: `drop-shadow(0 0 4px ${h.look.aura})`,
+                                  }
+                                : undefined
+                        }
+                    />
+                    {inTeam && <span className="badge">TEAM</span>}
+                    <em className="pill">{h.rarity}</em>
+                    {ready && <i className="dot" />}
+                </div>
+                <div className="hn">{h.alias.toUpperCase()}</div>
+                <div
+                    className="hf"
+                    style={{ color: FACTIONS[h.faction].color }}
+                >
+                    {FACTIONS[h.faction].name}
+                </div>
+                <div className="hrow">
+                    <Stars n={prog.stars} />
+                    {showLevel && <span className="clv">LV {prog.lvl}</span>}
+                </div>
+            </div>
+        );
+    };
+    const anyShut = Object.entries(shut).some(
+        ([k, v]) => v && k.startsWith(`${tab}:`),
+    );
+
+    const isShut = (k) => !filtering && !!shut[`${tab}:${k}`];
+    const toggle = (k) =>
+        setShut((o) => ({ ...o, [`${tab}:${k}`]: !o[`${tab}:${k}`] }));
+    const sections = (list, showLevel) =>
+        groupBy(list, eff).map((g) => (
+            <section key={g.key}>
+                {g.title && (
+                    <button
+                        className="hh"
+                        style={{ "--c": g.color }}
+                        onClick={() => toggle(g.key)}
+                    >
+                        <i>{isShut(g.key) ? "▶" : "▼"}</i>
+                        <b>{g.title}</b>
+                        <span>{g.items.length}</span>
+                    </button>
+                )}
+                {!isShut(g.key) && (
+                    <div className="hgrid">
+                        {g.items.map((h) => card(h, showLevel))}
+                    </div>
+                )}
+            </section>
+        ));
+
+    return (
+        <div className={`screen ${selHero ? "locked" : ""}`}>
+            <div className="screen-head">
+                <h2 style={{ flex: "none" }}>HEROES</h2>
+                <div className="tabs">
+                    <button
+                        className={`tab ${tab === "mine" ? "on" : ""}`}
+                        onClick={() => setTab("mine")}
+                    >
+                        MY HEROES
+                    </button>
+                    <button
+                        className={`tab ${tab === "index" ? "on" : ""}`}
+                        onClick={() => setTab("index")}
+                    >
+                        INDEX
+                    </button>
+                </div>
+                <span className="coin">● {fmt(save.gold)}</span>
+                <button className="btn purple" onClick={onClose}>
+                    CLOSE
+                </button>
+            </div>
+            {tab === "mine" && (
+                <div className={`tstrip ${drag ? "dragging" : ""}`}>
+                    {" "}
+                    <div className="tinfo">
+                        <span>TEAM</span>
+                        <b>{teamCount}/4</b>
+                        <small>POWER {fmt(teamPower)}</small>
+                    </div>
+                    {save.team.map((id, i) => {
+                        const h = id && heroById(id);
+                        const prog = h && save.owned[id];
+                        return (
+                            <div
+                                key={i}
+                                className={`tslot ${h ? "filled" : ""} ${over === i ? "over" : ""}`}
+                                style={
+                                    h
+                                        ? {
+                                              "--r": RARITY[h.rarity].color,
+                                              "--f": FACTIONS[h.faction].color,
+                                          }
+                                        : undefined
+                                }
+                                onClick={() => h && setSel(id)}
+                                draggable={!!h && !teamLocked}
+                                onDragStart={(e) => {
+                                    e.dataTransfer.effectAllowed = "move";
+                                    e.dataTransfer.setData("text/plain", id);
+                                    setDrag({ id, from: i });
+                                }}
+                                onDragEnd={endDrag}
+                                onDragOver={(e) => {
+                                    if (drag) {
+                                        e.preventDefault();
+                                        setOver(i);
+                                    }
+                                }}
+                                onDragLeave={() =>
+                                    setOver((o) => (o === i ? null : o))
+                                }
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    dropOnSlot(i);
+                                }}
+                            >
+                                {h ? (
+                                    <>
+                                        <div className="tplate">
+                                            <img
+                                                className="px"
+                                                draggable={false}
+                                                src={heroSprite(h)}
+                                                alt=""
+                                            />
+                                        </div>
+                                        <b>{h.alias.toUpperCase()}</b>
+                                        <small>
+                                            LV {prog.lvl} ·{" "}
+                                            {"★".repeat(prog.stars)}
+                                        </small>
+                                        {drag && drag.id !== id && (
+                                            <em className="dhint">
+                                                {drag.from === null
+                                                    ? "REPLACE"
+                                                    : "SWAP"}
+                                            </em>
+                                        )}
+                                    </>
+                                ) : (
+                                    <span className="empty">
+                                        {drag ? "DROP HERE" : "EMPTY"}
+                                    </span>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+            <div className="tbar">
+                <div className="tcount">
+                    {tab === "mine" && teamLocked && (
+                        <div className="tlock">
+                            🔒 A HERO HAS FALLEN · TEAM LOCKED UNTIL THE NEXT
+                            WAVE
+                        </div>
+                    )}
+                    {tab === "mine" ? (
+                        <span>
+                            <b>{owned.length}</b> HEROES
+                        </span>
+                    ) : (
+                        <>
+                            <span>
+                                COLLECTED{" "}
+                                <b>
+                                    {owned.length}/{HEROES.length}
+                                </b>
+                            </span>
+                            <button
+                                className={`ibtn ${info ? "on" : ""}`}
+                                onClick={() => setInfo(!info)}
+                                aria-label="Collection details"
+                                title="Collection details"
+                            >
+                                i
+                            </button>
+                            {info && (
+                                <div
+                                    className="info-away"
+                                    onClick={() => setInfo(false)}
+                                />
+                            )}
+                            {info && (
+                                <div className="infopop">
+                                    {[...TIERS].reverse().map((r) => (
+                                        <span
+                                            key={r}
+                                            style={{ color: RARITY[r].color }}
+                                        >
+                                            {r} {rarityCount(r)}
+                                        </span>
+                                    ))}
+                                    {FKEYS.map((k) => (
+                                        <span
+                                            key={k}
+                                            className="fchip"
+                                            style={{ "--c": FACTIONS[k].color }}
+                                        >
+                                            <i />
+                                            {FACTIONS[k].name}{" "}
+                                            {
+                                                owned.filter(
+                                                    (h) => h.faction === k,
+                                                ).length
+                                            }
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </>
+                    )}
+                </div>
+                <div className="sorts">
+                    <span>SORT</span>
+                    {sorts.map(([k, label]) => (
+                        <button
+                            key={k}
+                            className={`sbtn ${eff === k ? "on" : ""}`}
+                            onClick={() => setSort(k)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <div className="filters">
+                <input
+                    className="search"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="SEARCH NAME"
+                    maxLength={20}
+                />
+                <div className="tierchips">
+                    <button
+                        className={`tchip ${!tierF ? "on" : ""}`}
+                        onClick={() => setTierF(null)}
+                    >
+                        ALL
+                    </button>
+                    {[...TIERS].reverse().map((t) => (
+                        <button
+                            key={t}
+                            className={`tchip ${tierF === t ? "on" : ""}`}
+                            style={{ "--c": RARITY[t].color }}
+                            onClick={() => setTierF(tierF === t ? null : t)}
+                        >
+                            {t}
+                        </button>
+                    ))}
+                </div>
+                <button
+                    className="sbtn"
+                    onClick={() =>
+                        setShut(
+                            anyShut
+                                ? {}
+                                : Object.fromEntries(
+                                      [...TIERS, ...FKEYS, "undiscovered"].map(
+                                          (k) => [`${tab}:${k}`, true],
+                                      ),
+                                  ),
+                        )
+                    }
+                >
+                    {anyShut ? "EXPAND ALL" : "COLLAPSE ALL"}
+                </button>
+            </div>
+            <div
+                className={`hlist ${drag?.from !== null && drag ? "dropzone" : ""} ${over === "list" ? "over" : ""}`}
+                onDragOver={(e) => {
+                    if (drag && drag.from !== null) {
+                        e.preventDefault();
+                        setOver("list");
+                    }
+                }}
+                onDragLeave={() => setOver((o) => (o === "list" ? null : o))}
+                onDrop={(e) => {
+                    e.preventDefault();
+                    dropOnList();
+                }}
+            >
+                {sections(shown, tab === "mine")}
+                {filtering && shown.length === 0 && (
+                    <div className="nores">NO HEROES MATCH</div>
+                )}
+                {tab === "index" && !merge && lockedF.length > 0 && (
+                    <section>
+                        <button
+                            className="hh"
+                            style={{ "--c": "#6b6a8a" }}
+                            onClick={() => toggle("undiscovered")}
+                        >
+                            <i>{isShut("undiscovered") ? "▶" : "▼"}</i>
+                            <b>UNDISCOVERED</b>
+                            <span>
+                                {lockedF.length}/{locked.length}
+                            </span>
+                        </button>
+                        {!isShut("undiscovered") && (
+                            <div className="hgrid">
+                                {lockedF.map((h) => card(h, false))}
+                            </div>
+                        )}
+                    </section>
+                )}
+            </div>
+            {selHero && save.owned[sel] && (
+                <HeroModal
+                    hero={selHero}
+                    prog={save.owned[sel]}
+                    gold={save.gold}
+                    onLevel={onLevel}
+                    onStarUp={onStarUp}
+                    onClose={() => setSel(null)}
+                />
+            )}
+        </div>
+    );
+}

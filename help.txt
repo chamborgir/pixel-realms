@@ -1,0 +1,92 @@
+add a leaderboards that shows the top players by highest wave, level, and enemies+boss defeated
+
+redesign the UI of profile page, summon page make it mobile friendly, move the buttons to a hamburger icon and make the hero skill button bigger for both desktop and mobile
+
+add items for boosting powers like armor weapon acceccories with the same rarities and add a shop shop that resets every 30mins, where it displays items. items costs varies from gem and gold depending the type and rarity of item. each hero can equip items. players can have multiple the same item but only one hero can equip per item
+
+sword, helmet, armor, boots, rings, pendants. (5 C, 5 UC, 5 R, 5 SR, 5 SSR, 5 SSS, 5 SSSR+ each)
+
+add also index for items
+
+add a world boss that spawns every 4hours where all players can join and use 2 of their own heroes. scale the world boss base from the total power of all players, boss drops equal items golds and gems
+
+add also an admin dashboard where they can manipulate multiplier, can give gifts like items, gold, gems, via inbox (add another button) and expires also if the admin sets time. they can also manipulate summon rates, summon costs 
+
+make it work offline if possible, offline mode can only grind, and cant join to online worldboss etc unless they go online mode.
+
+
+
+----------DONE---------
+make the heroes pixels sprite smoother
+
+
+
+add a different animation when a hero uses their special skill instead of repetrive attack animation
+
+and add an option to set all heroes to attack one enemy at a time or randomize for each of heroes. but make the enemy random attack to heroes
+
+
+2gems per enemy, 50 per boss and a rng bonus chest that contains 10, 30, 50 and low chance 100
+
+fix the summon where when i pull 1x it gives me 2 cards, and if 10pulls, gives me 20cards
+
+make the adding team heroes just drag and drop for placing and removing to team
+
+
+fix the multiple cards for upgrading stars, balance the star multiplier so that lower rarities will not overpower 2x higher than their rarity. upgrading star should not automatically upgrade all cards, lets do it one at a time
+
+
+
+ add a new animation every wave end, every defeat and every boss win
+
+fix the gold and diamond, why it give me so much when attacking, it must only give me when i kill enemy
+max heroes level is 50, balance the STARS and LEVELS of heroes with different rarities so that lower rarity cant overpower higher ones
+
+
+
+
+
+
+rarities are C (white) UC (green) R (blue) SR (purple) SSR (yellow) SSSR(red) SSSR+ (rainbow)
+balance the power scaling for all rarities so that they are all useful
+add 1 SSSR+, 3 SSSR, 5 SSR, 8 SR, 10 R, 10 UC, and 10 C per fraction (including the current heroes)
+
+
+
+sssr (red) can have 2 bars of special skills (1:2 ratio for special skill bar)
+sssr+ (bright red) has 2 special skill and 1 ultimate skill that damages all enemy (with cool special animation), has glowing aura
+
+
+
+the heroes crashes and wont move when they use skill at the same time or even after using skill they stop moving
+
+Uncaught ReferenceError: foes is not defined
+    at landUlt (engine.js:312:9)
+    at landHit (engine.js:290:27)
+    at updateUnit (engine.js:421:13)
+    at step (engine.js:503:13)
+    at loop (App.jsx:281:17)
+
+when pulling, hide the helpers and buttons and show them only when not pulling or after pulling (when heroes got shows)
+
+
+normal pull, guaranteed SR on 10th pull (96.50% SR, 3% SSR, 0.49% SSSR, 0.01% SSSR+) 100 gems x1 pull 900 x10
+super pull, guaranteed SSR on 10th pull (94.50% SSR, 4.50% SSSR, 1% SSSR+) 300gems x1 2700 x10
+ultra pull, guaranteed SSSR on 10th pull (90.00% SSSR and 5.00% SSSR+) 800gems x1 7200 x10
+
+
+let uc c and r have somewhat the same artstyle, SR and SSR newer improved artstyle, and SSSR and SSSR+ best artstyle in the game
+break this down into multiple parts, like do first the C UC and R
+
+add a home screen before going to play
+every new players, they recieve 3 free normal pulls instead of having 3 heroes from the start and going to battle directly with no starting diamonds and golds
+
+fix the settings modal when seletcing from home, it must not show the battle scene bg, only the home screen bg
+free summons doesnt click, when i reset progress
+
+
+lets move the gold earned, diamond earned, summon cost, and summon rate, and everything that can be  manipulated to be OP to the .env
+
+
+display login logout profile name in home screen
+
