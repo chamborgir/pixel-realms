@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Battle from "./components/Battle.jsx";
-import Heroes from "./components/Heroes.jsx";
-import Summon from "./components/Summon.jsx";
-import Profile from "./components/Profile.jsx";
-import Settings from "./components/Settings.jsx";
-import {
-    TopBar,
-    Controls,
-    SideMenu,
-    HeroCards,
-    xpNeeded,
-} from "./components/Hud.jsx";
+const Heroes = lazy(() => import("./components/Heroes.jsx"));
+const Summon = lazy(() => import("./components/Summon.jsx"));
+const Profile = lazy(() => import("./components/Profile.jsx"));
+const Settings = lazy(() => import("./components/Settings.jsx"));
+import { TopBar, Controls, HeroCards, xpNeeded } from "./components/Hud.jsx";
+import Menu from "./components/Menu.jsx";
+const Leaderboard = lazy(() => import("./components/Leaderboard.jsx"));
 import {
     createBattle,
     step,
@@ -27,6 +23,10 @@ import {
 import { heroById, TIERS, worldOf } from "./game/data.js";
 import DefeatModal from "./components/DefeatModal.jsx";
 import Home from "./components/Home.jsx";
+import { CFG } from "./game/config.js";
+import { useCloud } from "./lib/useCloud.js";
+import * as audio from "./game/audio.js";
+import { Account, SyncConflict } from "./components/Account.jsx";
 import {
     summon,
     starUp,
@@ -34,10 +34,6 @@ import {
     MAX_LEVEL,
     FREE_PULLS,
 } from "./game/economy.js";
-import { CFG } from "./game/config.js";
-import { useCloud } from "./lib/useCloud.js";
-import { Account, SyncConflict } from "./components/Account.jsx";
-import * as audio from "./game/audio.js";
 
 const SAVE_KEY = "pixel-realms-save";
 
@@ -74,6 +70,31 @@ const NEW_SAVE = {
 // Merge a stored save with defaults and repair it (older saves are upgraded, team is checked).
 // any missing / NaN / negative number becomes the fallback, so one bad event can never poison the save
 const n = (v, d = 0) => (Number.isFinite(v) && v >= 0 ? v : d);
+
+// shown only when a screen takes a moment to load (the chunk is fetched the first time it is opened)
+function LazyLoader() {
+    const [show, setShow] = useState(false);
+    useEffect(() => {
+        const t = setTimeout(() => setShow(true), 250);
+        return () => clearTimeout(t);
+    }, []);
+    return (
+        <div className={`loader ${show ? "show" : ""}`}>
+            <div className="loader-box">
+                <b>LOADING</b>
+                <div className="loader-dots">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                </div>
+                <div className="loader-bar">
+                    <span />
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function normalize(raw) {
     const s = { ...NEW_SAVE, ...raw };
@@ -145,7 +166,9 @@ export default function App() {
     const [save, setSave] = useState(loadSave);
     const [paused, setPaused] = useState(false);
     const [menu, setMenu] = useState("battle");
+    const [back, setBack] = useState("battle");
     const [screen, setScreen] = useState("home"); // the title screen comes first, every time the game opens
+    const [homeLeaders, setHomeLeaders] = useState(false); // leaderboard opened from the home screen
     const [homeSettings, setHomeSettings] = useState(false); // settings opened from the home screen: shown on top of it, never over the battle
     const [showAccount, setShowAccount] = useState(false);
     const [, setFrame] = useState(0);
@@ -326,7 +349,7 @@ export default function App() {
         }
     };
 
-    // game loop (the battle is frozen while a menu screen or the home screen is open)
+    // game loop (the battle is frozen while a menu screen is open)
     const speedRef = useRef(save.settings.speed);
     speedRef.current = save.settings.speed;
     const pausedRef = useRef(false);
@@ -462,15 +485,6 @@ export default function App() {
         return r.results;
     };
 
-    const close = () => setMenu("battle");
-    const play = () => {
-        console.log("PLAY", Object.keys(save.owned).length);
-        setMenu(Object.keys(save.owned).length ? "battle" : "summon");
-        setScreen("game");
-    };
-    const openSettings = () => setHomeSettings(true);
-    const pick = (id) => (id === "home" ? setScreen("home") : setMenu(id));
-
     // cloud save: a downloaded save replaces the local one and the page reloads, so the battle starts from it cleanly
     const applyRemote = (data) => {
         try {
@@ -488,22 +502,10 @@ export default function App() {
           : "☁ LOG IN / SAVE";
     const openCloud = () => setShowAccount(true);
 
-    const resetAll = async () => {
-        await cloud.deleteCloud(); // a reset also clears the cloud copy, otherwise logging in again would bring everything back
-        try {
-            localStorage.removeItem(SAVE_KEY);
-            localStorage.removeItem("pixel-realms-sync");
-        } catch {
-            /* ignore */
-        }
-        window.location.reload();
-    };
-
     // ---- sound: music follows the screen (home / summon / world / boss), volumes follow the settings ----
     useEffect(() => {
         audio.install();
     }, []);
-
     useEffect(() => {
         audio.setVolumes({
             music: save.settings.musicVol,
@@ -526,6 +528,33 @@ export default function App() {
     }, [trackId]);
     const toggleMute = () => setSetting("muted", !save.settings.muted);
 
+    const resetAll = async () => {
+        await cloud.deleteCloud(); // a reset also clears the cloud copy, otherwise logging in again would bring everything back
+        try {
+            localStorage.removeItem(SAVE_KEY);
+            localStorage.removeItem("pixel-realms-sync");
+        } catch {
+            /* ignore */
+        }
+        window.location.reload();
+    };
+
+    const close = () => setMenu("battle");
+    const play = () => {
+        setMenu(Object.keys(save.owned).length ? "battle" : "summon");
+        setScreen("game");
+    };
+    const openSettings = () => setHomeSettings(true);
+    const pick = (id) => {
+        setBack("battle");
+        if (id === "home") setScreen("home");
+        else setMenu(id);
+    };
+    const closeLeaders = () => {
+        setMenu(back);
+        setBack("battle");
+    };
+
     if (screen === "home")
         return (
             <>
@@ -537,18 +566,28 @@ export default function App() {
                     cloudLabel={cloudLabel}
                     muted={save.settings.muted}
                     onMute={toggleMute}
+                    onLeaders={() => setHomeLeaders(true)}
                 />
                 <div className="over-home">
-                    {homeSettings && (
-                        <Settings
-                            onReset={resetAll}
-                            onClose={() => setHomeSettings(false)}
-                            onCloud={openCloud}
-                            cloudLabel={cloudLabel}
-                            settings={save.settings}
-                            onSetting={setSetting}
-                        />
-                    )}
+                    <Suspense fallback={<LazyLoader />}>
+                        {homeLeaders && (
+                            <Leaderboard
+                                cloud={cloud}
+                                onClose={() => setHomeLeaders(false)}
+                                onLogin={openCloud}
+                            />
+                        )}
+                        {homeSettings && (
+                            <Settings
+                                onReset={resetAll}
+                                onClose={() => setHomeSettings(false)}
+                                onCloud={openCloud}
+                                cloudLabel={cloudLabel}
+                                settings={save.settings}
+                                onSetting={setSetting}
+                            />
+                        )}
+                    </Suspense>
                     {showAccount && (
                         <Account
                             cloud={cloud}
@@ -559,6 +598,7 @@ export default function App() {
                 </div>
             </>
         );
+
     return (
         <div className="game">
             <Battle
@@ -575,42 +615,48 @@ export default function App() {
                     <b>LV {lvlToast}</b>
                 </div>
             )}
-            <TopBar
-                save={save}
-                wave={b.wave}
-                onProfile={() => setMenu("profile")}
-            />
-            <Controls
-                paused={paused}
-                speed={save.settings.speed}
-                auto={save.settings.auto}
-                target={save.settings.target}
-                muted={save.settings.muted}
-                onMute={toggleMute}
-                onPause={() => setPaused((p) => !p)}
-                onSpeed={() =>
-                    setSetting(
-                        "speed",
-                        save.settings.speed === 3 ? 1 : save.settings.speed + 1,
-                    )
-                }
-                onAuto={() =>
-                    setSetting(
-                        "auto",
-                        AUTO_MODES[
-                            (AUTO_MODES.indexOf(save.settings.auto) + 1) %
-                                AUTO_MODES.length
-                        ],
-                    )
-                }
-                onTarget={() =>
-                    setSetting(
-                        "target",
-                        save.settings.target === "focus" ? "random" : "focus",
-                    )
-                }
-            />
-            <SideMenu active={menu} onSelect={pick} />
+            <div className="hud-top">
+                <TopBar
+                    save={save}
+                    wave={b.wave}
+                    onProfile={() => setMenu("profile")}
+                />
+                <Controls
+                    paused={paused}
+                    speed={save.settings.speed}
+                    auto={save.settings.auto}
+                    target={save.settings.target}
+                    muted={save.settings.muted}
+                    onMute={toggleMute}
+                    onPause={() => setPaused((p) => !p)}
+                    onSpeed={() =>
+                        setSetting(
+                            "speed",
+                            save.settings.speed === 3
+                                ? 1
+                                : save.settings.speed + 1,
+                        )
+                    }
+                    onAuto={() =>
+                        setSetting(
+                            "auto",
+                            AUTO_MODES[
+                                (AUTO_MODES.indexOf(save.settings.auto) + 1) %
+                                    AUTO_MODES.length
+                            ],
+                        )
+                    }
+                    onTarget={() =>
+                        setSetting(
+                            "target",
+                            save.settings.target === "focus"
+                                ? "random"
+                                : "focus",
+                        )
+                    }
+                />
+            </div>
+            <Menu active={menu} onSelect={pick} />
             <HeroCards battle={b} onUlt={(id, slot) => castUlt(b, id, slot)} />
             {paused && <div className="center-msg pause">PAUSED</div>}
             {menu === "battle" && b.heroes.length === 0 && (
@@ -646,32 +692,49 @@ export default function App() {
                 />
             )}
 
-            {menu === "heroes" && (
-                <Heroes
-                    save={save}
-                    teamLocked={hasFallen(b)}
-                    onLevel={levelUp}
-                    onSetTeam={setTeam}
-                    onStarUp={doStarUp}
-                    onClose={close}
-                />
-            )}
-            {menu === "summon" && (
-                <Summon save={save} onSummon={doSummon} onClose={close} />
-            )}
-            {menu === "profile" && (
-                <Profile save={save} onRename={rename} onClose={close} />
-            )}
-            {menu === "settings" && (
-                <Settings
-                    onReset={resetAll}
-                    onClose={close}
-                    onCloud={openCloud}
-                    cloudLabel={cloudLabel}
-                    settings={save.settings}
-                    onSetting={setSetting}
-                />
-            )}
+            <Suspense fallback={<LazyLoader />}>
+                {menu === "heroes" && (
+                    <Heroes
+                        save={save}
+                        teamLocked={hasFallen(b)}
+                        onLevel={levelUp}
+                        onSetTeam={setTeam}
+                        onStarUp={doStarUp}
+                        onClose={close}
+                    />
+                )}
+                {menu === "summon" && (
+                    <Summon save={save} onSummon={doSummon} onClose={close} />
+                )}
+                {menu === "profile" && (
+                    <Profile
+                        save={save}
+                        onRename={rename}
+                        onClose={close}
+                        onLeaders={() => {
+                            setBack("profile");
+                            setMenu("leaders");
+                        }}
+                    />
+                )}
+                {menu === "leaders" && (
+                    <Leaderboard
+                        cloud={cloud}
+                        onClose={closeLeaders}
+                        onLogin={openCloud}
+                    />
+                )}
+                {menu === "settings" && (
+                    <Settings
+                        onReset={resetAll}
+                        onClose={close}
+                        onCloud={openCloud}
+                        cloudLabel={cloudLabel}
+                        settings={save.settings}
+                        onSetting={setSetting}
+                    />
+                )}
+            </Suspense>
             {showAccount && (
                 <div className="over-home">
                     <Account

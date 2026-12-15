@@ -7,7 +7,7 @@ import { xpNeeded } from "./Hud.jsx";
 const fmt = (n) => Math.floor(n).toLocaleString();
 const NAME_MAX = 16;
 
-export default function Profile({ save, onRename, onClose }) {
+export default function Profile({ save, onRename, onClose, onLeaders }) {
     const [name, setName] = useState(save.name);
     const clean = name.trim().slice(0, NAME_MAX);
     const changed = clean.length > 0 && clean !== save.name;
@@ -22,39 +22,46 @@ export default function Profile({ save, onRename, onClose }) {
         .sort((a, b) => b.power - a.power);
     const best = ranked.slice(0, 5);
     const maxPower = best[0]?.power || 1;
-    const team = ranked.filter((r) => save.team.includes(r.h.id));
-    const teamPower = team.reduce((s, r) => s + r.power, 0);
+    const team = save.team.map(
+        (id) => ranked.find((r) => r.h.id === id) || null,
+    );
+    const teamPower = team.reduce((s, r) => s + (r ? r.power : 0), 0);
     const lead = best[0];
 
     const stats = [
-        ["BEST WAVE", save.bestWave],
-        ["ENEMIES DEFEATED", save.stats.kills],
-        ["BOSSES DEFEATED", save.stats.bosses],
-        ["HEROES", `${ranked.length}/${HEROES.length}`],
-        ["SUMMONS", save.pulls || 0],
-        ["TEAM POWER", teamPower],
+        ["♛", "BEST WAVE", save.bestWave],
+        ["⚔", "ENEMIES DEFEATED", save.stats.kills],
+        ["☠", "BOSSES DEFEATED", save.stats.bosses],
+        ["☺", "HEROES", `${ranked.length}/${HEROES.length}`],
+        ["✦", "SUMMONS", save.pulls || 0],
+        ["★", "TEAM POWER", teamPower],
     ];
 
     return (
-        <div className="screen profile">
+        <div className="screen pr">
             <div className="screen-head">
                 <h2>PROFILE</h2>
+                {onLeaders && (
+                    <button className="btn gold" onClick={onLeaders}>
+                        ♛ LEADERBOARD
+                    </button>
+                )}
                 <button className="btn purple" onClick={onClose}>
                     CLOSE
                 </button>
             </div>
 
-            <div className="pf-grid">
-                <div className="pf-left">
-                    <div className="pf-card">
-                        <div
-                            className="pf-avatar"
-                            style={{
-                                "--f": lead
-                                    ? FACTIONS[lead.h.faction].color
-                                    : "#f6c453",
-                            }}
-                        >
+            <div className="pr-cols">
+                <div className="pr-col">
+                    <section
+                        className="pr-hero"
+                        style={{
+                            "--f": lead
+                                ? FACTIONS[lead.h.faction].color
+                                : "#f6c453",
+                        }}
+                    >
+                        <div className="pr-avatar">
                             {lead ? (
                                 <img
                                     className="px"
@@ -65,18 +72,22 @@ export default function Profile({ save, onRename, onClose }) {
                                 "?"
                             )}
                         </div>
-                        <div className="pf-info">
-                            <div className="pf-name">
+                        <div className="pr-who">
+                            <label className="pr-label" htmlFor="pr-name">
+                                PLAYER NAME
+                            </label>
+                            <div className="pr-name">
                                 <input
+                                    id="pr-name"
                                     value={name}
                                     maxLength={NAME_MAX}
+                                    spellCheck={false}
                                     onChange={(e) => setName(e.target.value)}
                                     onKeyDown={(e) =>
                                         e.key === "Enter" &&
                                         changed &&
                                         onRename(clean)
                                     }
-                                    spellCheck={false}
                                 />
                                 <button
                                     className="btn green"
@@ -86,16 +97,18 @@ export default function Profile({ save, onRename, onClose }) {
                                     SAVE
                                 </button>
                             </div>
-                            <div className="pf-level">
-                                LEVEL <b>{save.level}</b>
-                                <span>
-                                    {fmt(need - save.xp)} XP to next level
+                            <div className="pr-lv">
+                                <span className="pr-badge">
+                                    LV {save.level}
                                 </span>
+                                <small>
+                                    {fmt(need - save.xp)} XP to next level
+                                </small>
                             </div>
                             <div className="bar xp tall">
                                 <div
                                     style={{
-                                        width: `${(save.xp / need) * 100}%`,
+                                        width: `${Math.min(100, (save.xp / need) * 100)}%`,
                                     }}
                                 />
                                 <span>
@@ -103,52 +116,71 @@ export default function Profile({ save, onRename, onClose }) {
                                 </span>
                             </div>
                         </div>
-                    </div>
+                    </section>
 
-                    <div className="pf-stats">
-                        {stats.map(([k, v]) => (
-                            <div key={k} className="pf-stat">
-                                <span>{k}</span>
+                    <section className="pr-stats">
+                        {stats.map(([ic, k, v]) => (
+                            <div key={k} className="pr-stat">
+                                <i>{ic}</i>
                                 <b>{typeof v === "number" ? fmt(v) : v}</b>
+                                <span>{k}</span>
                             </div>
                         ))}
-                    </div>
+                    </section>
 
-                    <div className="pf-panel pf-team">
-                        <h3 className="pf-h">CURRENT TEAM</h3>
-                        <div className="pf-teamrow">
-                            {team.map(({ h }) => (
-                                <div
-                                    key={h.id}
-                                    className="pf-mini"
-                                    style={{
-                                        "--r": RARITY[h.rarity].color,
-                                        "--f": FACTIONS[h.faction].color,
-                                    }}
-                                >
-                                    <img
-                                        className="px"
-                                        src={heroSprite(h)}
-                                        alt=""
-                                    />
-                                </div>
-                            ))}
+                    <section className="pr-box">
+                        <h3>CURRENT TEAM</h3>
+                        <div className="pr-team">
+                            {team.map((r, i) =>
+                                r ? (
+                                    <div
+                                        key={r.h.id}
+                                        className="pr-slot"
+                                        style={{
+                                            "--r": RARITY[r.h.rarity].color,
+                                            "--f": FACTIONS[r.h.faction].color,
+                                        }}
+                                    >
+                                        <div className="pic">
+                                            <img
+                                                className="px"
+                                                src={heroSprite(r.h)}
+                                                alt=""
+                                            />
+                                        </div>
+                                        <b>{r.h.alias.toUpperCase()}</b>
+                                        <small>
+                                            LV {r.prog.lvl} · {r.h.rarity}
+                                        </small>
+                                    </div>
+                                ) : (
+                                    <div key={i} className="pr-slot empty">
+                                        <div className="pic">?</div>
+                                        <small>EMPTY</small>
+                                    </div>
+                                ),
+                            )}
                         </div>
-                    </div>
+                    </section>
                 </div>
 
-                <div className="pf-right pf-panel">
-                    <h3 className="pf-h">BEST HEROES</h3>
+                <section className="pr-box pr-col">
+                    <h3>BEST HEROES</h3>
+                    {!best.length && (
+                        <div className="pr-none">
+                            No heroes yet. Open SUMMON to get your first team.
+                        </div>
+                    )}
                     {best.map(({ h, prog, power }, i) => (
                         <div
                             key={h.id}
-                            className="pf-row"
+                            className="pr-row"
                             style={{
                                 "--r": RARITY[h.rarity].color,
                                 "--f": FACTIONS[h.faction].color,
                             }}
                         >
-                            <div className="rk">#{i + 1}</div>
+                            <div className="rk">{i + 1}</div>
                             <div className="sp">
                                 <img
                                     className="px"
@@ -158,9 +190,8 @@ export default function Profile({ save, onRename, onClose }) {
                             </div>
                             <div className="mid">
                                 <div className="cname">
-                                    {h.alias.toUpperCase()}
+                                    <b>{h.alias.toUpperCase()}</b>
                                     <em>{h.rarity}</em>
-                                    <span className="lv">LV {prog.lvl}</span>
                                 </div>
                                 <div className="stars">
                                     {"★".repeat(prog.stars)}
@@ -176,10 +207,13 @@ export default function Profile({ save, onRename, onClose }) {
                                     />
                                 </div>
                             </div>
-                            <div className="pw">{fmt(power)}</div>
+                            <div className="pw">
+                                <b>{fmt(power)}</b>
+                                <small>LV {prog.lvl}</small>
+                            </div>
                         </div>
                     ))}
-                </div>
+                </section>
             </div>
         </div>
     );

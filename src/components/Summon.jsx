@@ -61,7 +61,7 @@ export default function Summon({ save, onSummon, onClose }) {
     };
 
     return (
-        <div className="screen summon">
+        <div className="screen summon sm">
             <div className="screen-head">
                 <h2>SUMMON</h2>
                 <span className="gem">◆ {fmt(save.gems)}</span>
@@ -71,7 +71,6 @@ export default function Summon({ save, onSummon, onClose }) {
                     </button>
                 )}
             </div>
-
             {phase !== "reveal" && (
                 <div className="summon-stage">
                     {!charging && !free && (
@@ -116,13 +115,19 @@ export default function Summon({ save, onSummon, onClose }) {
                                     PULLS
                                 </div>
                             )}
-                            <div className="rates">
-                                <b>EACH PULL</b>
-                                {odds(effectiveSlots(banner))}
-                            </div>
-                            <div className="rates">
-                                <b>GUARANTEED PULL</b>
-                                {odds(bn.guarantee)}
+                            <div className="sm-odds">
+                                <div>
+                                    <b>EACH PULL</b>
+                                    <div className="chips">
+                                        {odds(effectiveSlots(banner))}
+                                    </div>
+                                </div>
+                                <div>
+                                    <b>GUARANTEED PULL</b>
+                                    <div className="chips">
+                                        {odds(bn.guarantee)}
+                                    </div>
+                                </div>
                             </div>
                             {free ? (
                                 <div className="pull-btns">
@@ -177,7 +182,6 @@ export default function Summon({ save, onSummon, onClose }) {
                     )}
                 </div>
             )}
-
             {phase === "reveal" && (
                 <div className="reveal">
                     {RANK[best] >= RANK.SSSR && (

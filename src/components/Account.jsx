@@ -39,6 +39,9 @@ export function Account({ cloud, onClose }) {
                 className="modal-box account"
                 onClick={(e) => e.stopPropagation()}
             >
+                <button className="x" onClick={onClose}>
+                    ✕
+                </button>
                 <h2>☁ CLOUD SAVE</h2>
 
                 {!cloud.enabled && (

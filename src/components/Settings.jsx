@@ -64,6 +64,9 @@ export default function Settings({
                 className="modal-box settings"
                 onClick={(e) => e.stopPropagation()}
             >
+                <button className="x" onClick={onClose}>
+                    ✕
+                </button>
                 {view === "main" && (
                     <>
                         <h2>SETTINGS</h2>

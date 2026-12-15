@@ -46,6 +46,7 @@ export function TopBar({ save, wave, onProfile }) {
     );
 }
 
+// Minimalist battle controls: one slim strip under the wave banner.
 export function Controls({
     paused,
     speed,
@@ -60,27 +61,30 @@ export function Controls({
 }) {
     return (
         <div className="controls">
-            <button className="btn purple" onClick={onPause}>
-                {paused ? "RESUME" : "PAUSE"}
+            <button
+                className={paused ? "on" : ""}
+                title={paused ? "Resume" : "Pause"}
+                onClick={onPause}
+            >
+                {paused ? "▶" : "Ⅱ"}
             </button>
-            <button className="btn blue" onClick={onSpeed}>
-                » {speed}x
+            <button title="Battle speed" onClick={onSpeed}>
+                »{speed}x
             </button>
             <button
-                className={`btn ${auto === "full" ? "green" : auto === "skill" ? "gold" : "gray"}`}
+                className={auto === "off" ? "" : "on"}
+                title="Auto mode: FULL = skills + next wave, SKILL = skills only, OFF"
                 onClick={onAuto}
             >
-                AUTO:{" "}
+                AUTO{" "}
                 {auto === "full" ? "FULL" : auto === "skill" ? "SKILL" : "OFF"}
             </button>
-            <button
-                className={`btn ${target === "random" ? "gold" : "blue"}`}
-                onClick={onTarget}
-            >
-                TARGET: {target === "random" ? "RANDOM" : "FOCUS"}
+            <button title="Target mode" onClick={onTarget}>
+                {target === "random" ? "RANDOM" : "FOCUS"}
             </button>
             <button
-                className={`btn ${muted ? "gray" : "purple"}`}
+                className={muted ? "" : "on"}
+                title="Sound"
                 onClick={onMute}
             >
                 {muted ? "♪ OFF" : "♪ ON"}
@@ -89,70 +93,45 @@ export function Controls({
     );
 }
 
-const MENU = [
-    { id: "home", label: "HOME", icon: "⌂" },
-    // { id: "battle", label: "BATTLE", icon: "⚔" },
-    { id: "heroes", label: "HEROES", icon: "☺" },
-    { id: "summon", label: "SUMMON", icon: "✦" },
-    // { id: "profile", label: "PROFILE", icon: "★" },
-    { id: "settings", label: "SETTINGS", icon: "⚙" },
-];
-export function SideMenu({ active, onSelect }) {
-    return (
-        <div className="sidemenu">
-            {MENU.map((m) => (
-                <button
-                    key={m.id}
-                    className={`side-btn ${active === m.id ? "on" : ""}`}
-                    onClick={() => onSelect(m.id)}
-                >
-                    <span className="icon">{m.icon}</span>
-                    {m.label}
-                </button>
-            ))}
-        </div>
-    );
-}
-
-const SLOT_LABEL = ["SKILL I", "SKILL II"];
-
-// One bar per skill. SSSR heroes have two (their widths are 1:2, like their energy), SSSR+ heroes add a full-width finale.
-function SkillBars({ u, onUlt }) {
+// Every skill button is the same size for every hero: a row of up to 3 equal buttons (I, II, ULT).
+// Heroes with a single skill get one button, SSSR heroes two, SSSR+ heroes three.
+// Wide desktop screens show the skill name on the button, smaller screens show I / II / ULT (hover for the name).
+function SkillButtons({ u, onUlt }) {
     const list = skillList(u.hero);
-    const bar = ({ slot, def, max }) => {
-        const full = u.sp[slot] >= max && !u.dead;
-        const label = full
-            ? slot === 2
-                ? "ULTIMATE READY!"
-                : "READY!"
-            : slot === 2
-              ? `ULTIMATE · ${def.name}`
-              : list.length === 1
-                ? def.name
-                : SLOT_LABEL[slot];
-        return (
-            <button
-                key={slot}
-                className={`bar ult s${slot} ${full ? "full" : ""}`}
-                style={{ flex: slot === 2 ? 1 : max / 100 }}
-                disabled={!full}
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onUlt(u.id, slot);
-                }}
-            >
-                <div style={{ width: `${(u.sp[slot] / max) * 100}%` }} />
-                <span>{label}</span>
-            </button>
-        );
-    };
     return (
-        <>
-            <div className="skillrow">
-                {list.filter((k) => k.slot < 2).map(bar)}
-            </div>
-            {list.filter((k) => k.slot === 2).map(bar)}
-        </>
+        <div className="sk-row">
+            {list.map(({ slot, def, max }) => {
+                const full = u.sp[slot] >= max && !u.dead;
+                const label =
+                    list.length === 1
+                        ? "SKILL"
+                        : slot === 2
+                          ? "ULT"
+                          : slot === 0
+                            ? "I"
+                            : "II";
+                return (
+                    <button
+                        key={slot}
+                        className={`sk s${slot} ${full ? "full" : ""}`}
+                        disabled={!full}
+                        title={def.name}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onUlt(u.id, slot);
+                        }}
+                    >
+                        <i
+                            style={{
+                                height: `${Math.min(100, (u.sp[slot] / max) * 100)}%`,
+                            }}
+                        />
+                        <span className="sk-l">{label}</span>
+                        <span className="sk-n">{def.name}</span>
+                    </button>
+                );
+            })}
+        </div>
     );
 }
 
@@ -191,7 +170,7 @@ export function HeroCards({ battle, onUlt }) {
                                     {fmt(u.hp)} / {fmt(u.maxHp)}
                                 </span>
                             </div>
-                            <SkillBars u={u} onUlt={onUlt} />
+                            <SkillButtons u={u} onUlt={onUlt} />
                         </div>
                     </div>
                 );

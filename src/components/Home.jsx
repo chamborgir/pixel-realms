@@ -12,6 +12,7 @@ export default function Home({
     cloudLabel,
     muted,
     onMute,
+    onLeaders,
 }) {
     const team = save.team.map((id) => (id ? heroById(id) : null));
     const owned = Object.keys(save.owned).length;
@@ -77,6 +78,9 @@ export default function Home({
                     {isNew ? "START ADVENTURE" : "PLAY"}
                 </button>
                 <div className="home-row">
+                    <button className="btn gold" onClick={onLeaders}>
+                        ♛ LEADERBOARD
+                    </button>
                     <button className="btn blue" onClick={onSettings}>
                         ⚙ SETTINGS
                     </button>

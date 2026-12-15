@@ -1,6 +1,8 @@
-add a leaderboards that shows the top players by highest wave, level, and enemies+boss defeated
+add a button for full screen, specially for the mobile screen so that it will take the full screen size
 
-redesign the UI of profile page, summon page make it mobile friendly, move the buttons to a hamburger icon and make the hero skill button bigger for both desktop and mobile
+
+
+add tiers also for enemies, and give them skills, specially the boss. 
 
 add items for boosting powers like armor weapon acceccories with the same rarities and add a shop shop that resets every 30mins, where it displays items. items costs varies from gem and gold depending the type and rarity of item. each hero can equip items. players can have multiple the same item but only one hero can equip per item
 
@@ -16,7 +18,7 @@ make it work offline if possible, offline mode can only grind, and cant join to 
 
 
 
-----------DONE---------
+----------------------------------------------------------------------------------------------------DONE------------------------------------------------------------------------------------------
 make the heroes pixels sprite smoother
 
 
@@ -89,4 +91,14 @@ lets move the gold earned, diamond earned, summon cost, and summon rate, and eve
 
 
 display login logout profile name in home screen
+
+add a leaderboards that shows the top players by highest wave, level, and enemies+boss defeated
+
+redesign the UI of profile page, summon page make it mobile friendly, move the buttons to a hamburger icon and make the hero skill button bigger for both desktop and mobile
+
+fix the modal bg darkened when selecting a hero, it is cut on the right, close and X button should always stick at the top right for easy close specially on smaller screen size
+
+the side buttons should show accross all pages (profile, summon, heroes, ranking) and fix the pages UIs on the mobile screen like the overlapping hamburger button at the top and the close button, top banner of pages should stick and always show even when scrolling so that it will be easy to navigate and go back
+
+
 
