@@ -2,7 +2,7 @@ import { heroSprite, enemySprite } from "../game/sprites.js";
 import { poseOf, hopOf, isBossWave } from "../game/engine.js";
 import { Victory, Defeat } from "./Fx.jsx";
 import { background, THEMES, biomeOf } from "../game/bg.js";
-import { RARITY, STYLE_OF } from "../game/data.js";
+import { RARITY, STYLE_OF, FOE_TIERS } from "../game/data.js";
 
 // display scale per monster body, [normal, boss]: the giant is the biggest, then the oni, then the slime
 const ENEMY_SCALE = {
@@ -80,7 +80,7 @@ export default function Battle({
                 return (
                     <div
                         key={u.id}
-                        className={`unit hero ${u.dead ? "dead" : ""} ${u.hitT ? "hit" : ""} ${ph === "charge" ? "charging" : ph ? "casting" : ""} ${fin ? "finaling" : ""}`}
+                        className={`unit hero ${u.dead ? "dead" : ""} ${u.hitT ? "hit" : ""} ${ph === "charge" ? "charging" : ph ? "casting" : ""} ${fin ? "finaling" : ""} ${u.stun > 0 ? "stunned" : ""}`}
                         style={{
                             left: `${u.x}%`,
                             top: `${u.y + hopOf(u)}%`,
@@ -137,22 +137,50 @@ export default function Battle({
             })}
 
             {b.enemies.map((e, i) => {
-                const k = ENEMY_SCALE[e.def.grid][e.boss ? 1 : 0]; // bigger bodies for the big monsters
+                const k =
+                    ENEMY_SCALE[e.def.grid][e.boss ? 1 : 0] * (e.sizeK || 1); // bigger bodies for the big monsters, and for ELITE / CHAMPION tiers
+                const T = FOE_TIERS[e.tier || "grunt"];
+                const casting = e.act?.ult && e.act.phase === "charge";
                 const size = Math.round((e.boss ? 192 : 144) * k);
                 return (
                     <div
                         key={`${b.wave}-${i}`}
-                        className={`unit enemy ${e.boss ? "boss" : ""} ${e.hitT ? "hit" : ""} ${e.dead ? "gone" : ""}`}
+                        className={`unit enemy ${e.boss ? "boss" : ""} ${e.hitT ? "hit" : ""} ${e.dead ? "gone" : ""} t-${e.tier || "grunt"} ${casting ? "foe-cast" : ""} ${e.guard > 0 ? "guarded" : ""} ${e.rage ? "raged" : ""}`}
                         style={{
                             left: `${e.x}%`,
                             top: `${e.y + hopOf(e)}%`,
                             zIndex: Math.round(e.y * 2) + (e.act ? 1 : 0),
                             "--k": k,
+                            "--tc": T.color,
                         }}
                     >
                         {e.boss && (
-                            <div className="boss-name">BOSS · {e.name}</div>
+                            <div className="boss-name">
+                                BOSS · {e.name}
+                                {e.rage ? " · RAGE" : ""}
+                            </div>
                         )}
+                        {!e.boss && e.tier && e.tier !== "grunt" && !e.dead && (
+                            <div className="foe-tag">{T.name}</div>
+                        )}
+                        {e.skills &&
+                            e.skills.length > 0 &&
+                            !e.dead &&
+                            (e.boss || e.tier === "champion") && (
+                                <div className="foe-skills">
+                                    {e.skills.map((s) => (
+                                        <span
+                                            key={s.def.name}
+                                            className={s.t <= 0 ? "rdy" : ""}
+                                            style={{
+                                                "--p": `${Math.round((1 - s.t / s.cd) * 100)}%`,
+                                            }}
+                                        >
+                                            {s.def.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         <Bar
                             value={e.hp}
                             max={e.maxHp}
@@ -234,12 +262,14 @@ export default function Battle({
 
             {banner && now - banner.born < (banner.finale ? 2300 : 1300) && (
                 <>
+                    {!banner.small && (
+                        <div
+                            className="ult-flash"
+                            style={{ background: banner.color }}
+                        />
+                    )}
                     <div
-                        className="ult-flash"
-                        style={{ background: banner.color }}
-                    />
-                    <div
-                        className={`ult-banner ${banner.finale ? "finale" : ""} ${banner.style || ""}`}
+                        className={`ult-banner ${banner.finale ? "finale" : ""} ${banner.style || ""} ${banner.foe ? "foe" : ""}`}
                         style={{
                             borderColor: banner.color,
                             "--c": banner.color,

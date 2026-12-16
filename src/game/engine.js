@@ -1,6 +1,7 @@
 // Battle engine: pure JS, no React/DOM. The UI calls step(battle, dt) every frame,
 // reads battle state to draw, and drains battle.events for rewards/effects.
 // Melee: every attack is dash -> strike (wind-up, impact) -> hop back.
+import { CFG } from "./config.js";
 import {
     heroById,
     ENEMIES,
@@ -9,8 +10,11 @@ import {
     TIERS,
     STYLE_OF,
     worldOf,
+    FOE_TIERS,
+    SKILLS_OF_GRID,
+    BOSS_SKILLS,
+    foeSkill,
 } from "./data.js";
-import { CFG } from "./config.js";
 
 export const BOSS_EVERY = 10;
 export const ULT_MAX = 100;
@@ -140,6 +144,7 @@ export function rollChest(rng = Math.random) {
     }
     return CHEST_TABLE[0][0];
 }
+
 export const goldPerKill = (wave, boss) =>
     Math.round(
         CFG.GOLD_BASE *
@@ -157,7 +162,9 @@ const baseUnit = (slot) => ({
     act: null,
     dead: false,
     hitT: 0,
-    ultQueued: 0, // ultQueued: 0 = none, otherwise skill slot + 1
+    ultQueued: 0,
+    stun: 0,
+    guard: 0, // ultQueued: 0 = none, otherwise skill slot + 1
 });
 
 function makeHeroUnit(heroId, prog, i) {
@@ -177,12 +184,41 @@ function makeHeroUnit(heroId, prog, i) {
     };
 }
 
+// a skill's timer: it is ready when t reaches 0 (the first use comes a few seconds into the fight)
+const makeFoeSkill = (def, speed) => {
+    const cd = Math.round(def.cd * speed);
+    return { def, cd, t: rand(cd * 0.35, cd * 0.8) };
+};
+
+// chance of an ELITE / CHAMPION grows with the wave, up to a limit (see the ELITE_* / CHAMP_* values in .env)
+export function rollFoeTier(wave, rng = Math.random) {
+    const champ =
+        wave < CFG.CHAMP_START_WAVE
+            ? 0
+            : Math.min(
+                  CFG.CHAMP_MAX_CHANCE,
+                  0.05 + (wave - CFG.CHAMP_START_WAVE) * 0.02,
+              );
+    const elite =
+        wave < CFG.ELITE_START_WAVE
+            ? 0
+            : Math.min(
+                  CFG.ELITE_MAX_CHANCE,
+                  0.1 + (wave - CFG.ELITE_START_WAVE) * 0.04,
+              );
+    const r = rng();
+    return r < champ ? "champion" : r < champ + elite ? "elite" : "grunt";
+}
+
 function spawnWave(b) {
     const w = b.wave;
     b.enemies = [];
     if (isBossWave(w)) {
         const idx = worldOf(w) % BOSSES.length; // each world has its own boss
         const st = enemyStats(w, true);
+        const skills = BOSS_SKILLS[idx % BOSS_SKILLS.length].map(([k, n]) =>
+            makeFoeSkill(foeSkill(k, n), 0.8),
+        );
         b.enemies.push({
             ...baseUnit(BOSS_SLOT),
             side: "enemy",
@@ -190,11 +226,18 @@ function spawnWave(b) {
             def: BOSSES[idx],
             name: BOSSES[idx].name,
             boss: true,
+            tier: "boss",
+            reward: 1,
+            sizeK: 1,
             maxHp: st.hp,
             hp: st.hp,
             atk: st.atk,
             spd: st.spd,
             cd: 1600,
+            skills,
+            guard: 0,
+            stun: 0,
+            rage: false,
         });
     } else {
         const count = Math.min(3 + Math.floor((w - 1) / 5), ENEMY_SLOTS.length);
@@ -205,6 +248,11 @@ function spawnWave(b) {
         for (let i = 0; i < count; i++) {
             const key = pick(keys);
             const st = enemyStats(w, false);
+            const tier = rollFoeTier(w),
+                T = FOE_TIERS[tier];
+            const skills = (SKILLS_OF_GRID[ENEMIES[key].grid] || [])
+                .slice(0, T.skills)
+                .map((k) => makeFoeSkill(foeSkill(k), 1));
             b.enemies.push({
                 ...baseUnit(ENEMY_SLOTS[i]),
                 side: "enemy",
@@ -212,11 +260,18 @@ function spawnWave(b) {
                 def: ENEMIES[key],
                 name: ENEMIES[key].name,
                 boss: false,
-                maxHp: st.hp,
-                hp: st.hp,
-                atk: st.atk,
+                tier,
+                reward: T.reward,
+                sizeK: T.size,
+                maxHp: Math.max(1, Math.round(st.hp * T.hp)),
+                hp: Math.max(1, Math.round(st.hp * T.hp)),
+                atk: Math.round(st.atk * T.atk),
                 spd: st.spd,
                 cd: rand(900, st.spd + 600),
+                skills,
+                guard: 0,
+                stun: 0,
+                rage: false,
             });
         }
     }
@@ -270,9 +325,8 @@ export function refreshStats(b, owned) {
     });
 }
 
-const fxStyle = (u) => STYLE_OF[u.hero.rarity]; // basic | improved | best: picks the look of the skill effects
-
 // colour of a hero's effects: its aura, or the animated rainbow for SSSR+
+const fxStyle = (u) => STYLE_OF[u.hero.rarity]; // basic | improved | best: picks the look of the skill effects
 const fxColor = (u) =>
     RARITY[u.hero.rarity].rainbow
         ? RARITY[u.hero.rarity].color
@@ -283,6 +337,7 @@ const alive = (list) => list.filter((u) => !u.dead);
 
 function damage(b, target, amount, crit, source) {
     if (target.dead) return;
+    if (target.guard > 0) amount *= 0.5; // HARDENED: half damage while the guard lasts
     const dmg = Math.max(1, Math.round(amount));
     target.hp -= dmg;
     target.hitT = 220;
@@ -307,19 +362,46 @@ function damage(b, target, amount, crit, source) {
                 boss: target.boss,
                 gems: Math.round(
                     (target.boss ? GEMS_PER_BOSS : GEMS_PER_KILL) *
-                        CFG.GEM_MULT,
+                        CFG.GEM_MULT *
+                        (target.reward || 1),
                 ),
                 x: target.x,
                 y: target.y,
-                gold: goldPerKill(b.wave, target.boss),
+                gold: Math.round(
+                    goldPerKill(b.wave, target.boss) * (target.reward || 1),
+                ),
                 xp: Math.round(
                     (target.boss ? CFG.XP_BOSS : CFG.XP_BASE + b.wave) *
-                        CFG.XP_MULT,
+                        CFG.XP_MULT *
+                        (target.reward || 1),
                 ),
+                tier: target.tier,
             });
         } else {
             b.events.push({ type: "heroDown", id: target.id });
         }
+    } else if (target.boss && !target.rage && target.hp <= target.maxHp * 0.5) {
+        // the boss goes into a RAGE at half HP: hits harder and uses its skills more often
+        target.rage = true;
+        target.atk = Math.round(target.atk * 1.5);
+        target.skills.forEach((s) => {
+            s.cd = Math.round(s.cd * 0.7);
+            s.t = Math.min(s.t, 1500);
+        });
+        b.events.push({
+            type: "foeSkill",
+            who: target.name,
+            name: "ENRAGED",
+            color: "#ff3b3b",
+            boss: true,
+        });
+        b.events.push({
+            type: "text",
+            x: target.x,
+            y: target.y - 34,
+            text: "ENRAGED!",
+            color: "#ff5a5a",
+        });
     }
 }
 
@@ -365,6 +447,7 @@ const heroTarget = (b, foes) => (b.target === "random" ? pick(foes) : foes[0]);
 function landHit(b, u) {
     const t = u.act.target;
     if (u.side === "enemy") {
+        if (u.act.ult) return landFoeSkill(b, u);
         if (!t.dead) damage(b, t, u.atk * rand(0.9, 1.1), false, u.name);
         return;
     }
@@ -381,6 +464,70 @@ function landHit(b, u) {
     });
     const gain = rand(10, 14); // every attack adds energy to all of the hero's skill bars
     u.sp = u.sp.map((v, i) => Math.min(SKILL_MAX[i], v + gain));
+}
+
+// an enemy (or boss) skill lands
+function landFoeSkill(b, u) {
+    const def = u.act.def,
+        color = def.color;
+    const heroes = alive(b.heroes);
+    if (!heroes.length && def.type !== "guard" && def.type !== "rally") return;
+    const power = u.atk * CFG.ENEMY_SKILL_DMG_MULT * (def.mult || 1);
+    const target =
+        u.act.target && !u.act.target.dead ? u.act.target : pick(heroes);
+    const hit = (t, crit) => {
+        damage(b, t, power * rand(0.95, 1.05), crit, u.name);
+        b.events.push({
+            type: "impact",
+            x: t.x,
+            y: t.y,
+            color,
+            big: true,
+            kind: "foe",
+        });
+    };
+    if (def.type === "heavy") hit(target, true);
+    if (def.type === "sweep") heroes.forEach((h) => hit(h, true));
+    if (def.type === "drain") {
+        const before = target.hp;
+        hit(target, true);
+        const heal = Math.round((before - target.hp) * 0.6);
+        u.hp = Math.min(u.maxHp, u.hp + heal);
+        b.events.push({ type: "heal", x: u.x, y: u.y, amount: heal });
+    }
+    if (def.type === "stun") {
+        hit(target, false);
+        if (!target.dead) {
+            target.stun = def.stun;
+            target.act = null;
+            target.x = target.hx;
+            target.y = target.hy;
+            b.events.push({
+                type: "text",
+                x: target.x,
+                y: target.y - 30,
+                text: "STUNNED!",
+                color: "#fff36b",
+            });
+        }
+    }
+    if (def.type === "guard") {
+        u.guard = def.dur;
+        b.events.push({
+            type: "text",
+            x: u.x,
+            y: u.y - 30,
+            text: "GUARD!",
+            color: "#7fd3ff",
+        });
+    }
+    if (def.type === "rally") {
+        alive(b.enemies).forEach((e) => {
+            const amt = Math.round(e.maxHp * def.pct);
+            e.hp = Math.min(e.maxHp, e.hp + amt);
+            b.events.push({ type: "heal", x: e.x, y: e.y, amount: amt });
+        });
+    }
 }
 
 // finale: one of its waves hits every enemy
@@ -483,7 +630,13 @@ export const readySlot = (u) =>
 function updateUnit(b, u, dt, foes) {
     u.hitT = Math.max(0, u.hitT - dt);
     if (u.dead) return;
+    if (u.guard > 0) u.guard = Math.max(0, u.guard - dt);
+    if (u.skills) for (const s of u.skills) s.t = Math.max(0, s.t - dt);
     const a = u.act;
+    if (!a && u.stun > 0) {
+        u.stun = Math.max(0, u.stun - dt);
+        return;
+    } // stunned: cannot act or start a skill
     if (!a) {
         if (u.side === "hero" && u.ultQueued && foes.length) {
             const slot = u.ultQueued - 1,
@@ -498,23 +651,60 @@ function updateUnit(b, u, dt, foes) {
                 finale: def.type === "finale",
                 name: def.name,
                 color: fxColor(u),
+                style: fxStyle(u),
             });
             return;
         }
         u.cd -= dt;
         if (u.cd <= 0 && foes.length) {
             u.cd = u.spd;
-            startAttack(
-                u,
-                u.side === "hero" ? heroTarget(b, foes) : pick(foes),
-            ); // enemies always pick a random hero
+            const ready =
+                u.side === "enemy" && u.skills
+                    ? u.skills.filter((s) => s.t <= 0)
+                    : [];
+            if (ready.length) {
+                // an enemy with a skill ready uses it instead of a normal attack
+                const s = pick(ready);
+                s.t = s.cd;
+                const free = foes.filter((h) => !(h.stun > 0));
+                startAttack(u, pick(free.length ? free : foes), s.def);
+                b.events.push({
+                    type: "foeSkill",
+                    who: u.name,
+                    name: s.def.name,
+                    color: s.def.color,
+                    boss: u.boss,
+                    tier: u.tier,
+                });
+            } else
+                startAttack(
+                    u,
+                    u.side === "hero" ? heroTarget(b, foes) : pick(foes),
+                ); // enemies always pick a random hero
         }
         return;
     }
     a.t += dt;
     if (a.phase === "charge") {
         if (a.t >= (a.charge ?? CHARGE)) {
-            if (a.def.type === "single" && foes.length) {
+            if (
+                u.side === "enemy" &&
+                ["heavy", "drain", "stun"].includes(a.def.type) &&
+                foes.length
+            ) {
+                // melee skills: rush the chosen hero
+                const t = a.target.dead ? pick(foes) : a.target;
+                const sp = strikeSpot(u, t);
+                Object.assign(a, {
+                    phase: "dash",
+                    t: 0,
+                    target: t,
+                    fromX: u.x,
+                    fromY: u.y,
+                    tx: sp.x,
+                    ty: sp.y,
+                });
+            } else if (a.def.type === "single" && foes.length) {
                 // lunge at the strongest enemy before the blow
                 const t = foes.reduce((m, e) => (e.hp > m.hp ? e : m));
                 const sp = strikeSpot(u, t);
@@ -611,7 +801,7 @@ function nextWave(b, cleared) {
         h.act = null;
         h.x = h.hx;
         h.y = h.hy;
-        h.ultQueued = 0;
+        h.ultQueued = false;
     });
     if (cleared) {
         b.wave += 1;

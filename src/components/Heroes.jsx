@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { HEROES, FACTIONS, RARITY, TIERS, heroById } from "../game/data.js";
 import { heroStats, skillList } from "../game/engine.js";
 import { heroSprite } from "../game/sprites.js";
+import { Burst } from "./Fx.jsx";
 import {
     levelCost,
     heroPower,
@@ -9,7 +10,6 @@ import {
     MAX_STARS,
     CARDS_PER_STAR,
 } from "../game/economy.js";
-import { Burst } from "./Fx.jsx";
 
 const ORDER = Object.fromEntries([...TIERS].reverse().map((t, i) => [t, i])); // best tier first
 const FKEYS = Object.keys(FACTIONS);
@@ -71,7 +71,18 @@ const Stars = ({ n }) => (
 );
 
 // Full details live here, opened by clicking a hero card.
-function HeroModal({ hero: h, prog, gold, onLevel, onStarUp, onClose }) {
+function HeroModal({
+    hero: h,
+    prog,
+    gold,
+    inTeam,
+    teamCount,
+    teamLocked,
+    onToggleTeam,
+    onLevel,
+    onStarUp,
+    onClose,
+}) {
     const cur = heroStats(h.id, prog);
     const nxt = heroStats(h.id, { ...prog, lvl: prog.lvl + 1 });
     const cost = levelCost(prog.lvl);
@@ -80,11 +91,6 @@ function HeroModal({ hero: h, prog, gold, onLevel, onStarUp, onClose }) {
     const cards = prog.cards || 0;
     const starReady = !maxStars && cards >= CARDS_PER_STAR;
     const [frame, setFrame] = useState(0); // idle animation: alternate the two idle poses
-    useEffect(() => {
-        const t = setInterval(() => setFrame((f) => 1 - f), 450);
-        return () => clearInterval(t);
-    }, []);
-
     const [fx, setFx] = useState(null); // { kind, n }: reward effect to play (n changes every time so it replays)
     const doLevel = () => {
         onLevel(h.id);
@@ -94,7 +100,10 @@ function HeroModal({ hero: h, prog, gold, onLevel, onStarUp, onClose }) {
         onStarUp(h.id);
         setFx({ kind: "star", n: Date.now() });
     };
-
+    useEffect(() => {
+        const t = setInterval(() => setFrame((f) => 1 - f), 450);
+        return () => clearInterval(t);
+    }, []);
     return (
         <div className="modal" onClick={onClose}>
             <div
@@ -102,114 +111,200 @@ function HeroModal({ hero: h, prog, gold, onLevel, onStarUp, onClose }) {
                 style={{ "--r": RARITY[h.rarity].color }}
                 onClick={(e) => e.stopPropagation()}
             >
-                <button className="x" onClick={onClose}>
+                <button className="x" onClick={onClose} aria-label="Close">
                     ✕
                 </button>
-                <div className="hm-left">
-                    {fx && <Burst key={`b${fx.n}`} kind={fx.kind} />}
-                    <div
-                        key={`s${fx?.n}`}
-                        className={`hm-wrap ${fx ? `pop-${fx.kind}` : ""}`}
-                    >
-                        <img
-                            className="px hm-idle"
-                            src={heroSprite(h, frame ? "idle1" : "idle0")}
-                            alt={h.alias}
-                            style={
-                                h.look.aura
-                                    ? {
-                                          filter: `drop-shadow(0 0 6px ${h.look.aura})`,
-                                      }
-                                    : undefined
-                            }
-                        />
-                    </div>
-                    <div className="hm-name">
-                        {h.alias.toUpperCase()} <em>{h.rarity}</em>
-                    </div>
-                    <div style={{ color: FACTIONS[h.faction].color }}>
-                        {h.title}
-                    </div>
-                    <div className="muted">{FACTIONS[h.faction].name}</div>
-                    <Stars n={prog.stars} />
-                </div>
-                <div
-                    className="hm-<div key={`r${fx?.n}`} className={`hm-right ${fx ? `flash-${fx.kind}` : ''}`}>
-"
-                >
-                    <div className="srow">
-                        <span>LEVEL</span>
-                        <b>{prog.lvl}</b>
-                    </div>
-                    <div className="srow">
-                        <span>HP</span>
-                        <b>
-                            {fmt(cur.hp)}
-                            {!maxed && <small>→ {fmt(nxt.hp)}</small>}
-                        </b>
-                    </div>
-                    <div className="srow">
-                        <span>ATK</span>
-                        <b>
-                            {fmt(cur.atk)}
-                            {!maxed && <small>→ {fmt(nxt.atk)}</small>}
-                        </b>
-                    </div>
-                    <div className="srow">
-                        <span>ATTACKS EVERY</span>
-                        <b>{(h.spd / 1000).toFixed(1)}s</b>
-                    </div>
-                    <div className="srow">
-                        <span>POWER</span>
-                        <b>{fmt(heroPower(h.id, prog))}</b>
-                    </div>
-                    {skillList(h).map(({ slot, def, max }) => (
-                        <div key={slot} className="ultbox">
-                            <small>
-                                {SKILL_TITLE[slot]} · {max} ENERGY
-                            </small>
-                            <br />
-                            <b>{def.name}</b>
-                            <br />
-                            {ULT_TEXT[def.type](def.mult, def)}
-                        </div>
-                    ))}
-                    <div className={`cbar tall ${starReady ? "ready" : ""}`}>
+                <div className="mb-body">
+                    <div className="hm-left">
+                        {fx && <Burst key={`b${fx.n}`} kind={fx.kind} />}
                         <div
-                            style={{
-                                width: `${maxStars ? 100 : Math.min(100, (cards / CARDS_PER_STAR) * 100)}%`,
-                            }}
-                        />
-                        <span>
-                            {maxStars
-                                ? "MAX STARS"
-                                : `CARDS ${cards}/${CARDS_PER_STAR}`}
-                        </span>
-                    </div>
-                    <div className="hbtns">
-                        {!maxStars && (
-                            <button
-                                className="btn gold"
-                                disabled={!starReady}
-                                onClick={doStar}
-                            >
-                                ★ STAR UP
-                            </button>
-                        )}
-                        <button
-                            className="btn green"
-                            disabled={maxed || gold < cost}
-                            onClick={() => {
-                                doLevel();
-                                onLevel(h.id);
-                            }}
+                            key={`s${fx?.n}`}
+                            className={`hm-wrap ${fx ? `pop-${fx.kind}` : ""}`}
                         >
-                            {maxed
-                                ? "MAX LEVEL"
-                                : `LEVEL UP ● ${fmt(cost)} golds`}
-                        </button>
+                            <img
+                                className="px hm-idle"
+                                src={heroSprite(h, frame ? "idle1" : "idle0")}
+                                alt={h.alias}
+                                style={
+                                    h.look.aura
+                                        ? {
+                                              filter: `drop-shadow(0 0 6px ${h.look.aura})`,
+                                          }
+                                        : undefined
+                                }
+                            />
+                        </div>
+                        <div className="hm-name">
+                            {h.alias.toUpperCase()} <em>{h.rarity}</em>
+                        </div>
+                        <div style={{ color: FACTIONS[h.faction].color }}>
+                            {h.title}
+                        </div>
+                        <div className="muted">{FACTIONS[h.faction].name}</div>
+                        <Stars n={prog.stars} />
+                    </div>
+                    <div
+                        key={`r${fx?.n}`}
+                        className={`hm-right ${fx ? `flash-${fx.kind}` : ""}`}
+                    >
+                        <div className="srow">
+                            <span>LEVEL</span>
+                            <b>{prog.lvl}</b>
+                        </div>
+                        <div className="srow">
+                            <span>HP</span>
+                            <b>
+                                {fmt(cur.hp)}
+                                {!maxed && <small>→ {fmt(nxt.hp)}</small>}
+                            </b>
+                        </div>
+                        <div className="srow">
+                            <span>ATK</span>
+                            <b>
+                                {fmt(cur.atk)}
+                                {!maxed && <small>→ {fmt(nxt.atk)}</small>}
+                            </b>
+                        </div>
+                        <div className="srow">
+                            <span>ATTACKS EVERY</span>
+                            <b>{(h.spd / 1000).toFixed(1)}s</b>
+                        </div>
+                        <div className="srow">
+                            <span>POWER</span>
+                            <b>{fmt(heroPower(h.id, prog))}</b>
+                        </div>
+                        {skillList(h).map(({ slot, def, max }) => (
+                            <div key={slot} className="ultbox">
+                                <small>
+                                    {SKILL_TITLE[slot]} · {max} ENERGY
+                                </small>
+                                <br />
+                                <b>{def.name}</b>
+                                <br />
+                                {ULT_TEXT[def.type](def.mult, def)}
+                            </div>
+                        ))}
+                        <div
+                            className={`cbar tall ${starReady ? "ready" : ""}`}
+                        >
+                            <div
+                                style={{
+                                    width: `${maxStars ? 100 : Math.min(100, (cards / CARDS_PER_STAR) * 100)}%`,
+                                }}
+                            />
+                            <span>
+                                {maxStars
+                                    ? "MAX STARS"
+                                    : `CARDS ${cards}/${CARDS_PER_STAR}`}
+                            </span>
+                        </div>
+                        <div className="hbtns">
+                            {inTeam ? (
+                                <button
+                                    className="btn red"
+                                    disabled={teamLocked || teamCount <= 1}
+                                    onClick={onToggleTeam}
+                                    title={
+                                        teamCount <= 1
+                                            ? "One hero must stay on the team"
+                                            : ""
+                                    }
+                                >
+                                    − REMOVE FROM TEAM
+                                </button>
+                            ) : (
+                                <button
+                                    className="btn blue"
+                                    disabled={teamLocked}
+                                    onClick={onToggleTeam}
+                                    title={
+                                        teamLocked
+                                            ? "Team is locked until the next wave"
+                                            : ""
+                                    }
+                                >
+                                    + ADD TO TEAM
+                                </button>
+                            )}
+                            {!maxStars && (
+                                <button
+                                    className="btn gold"
+                                    disabled={!starReady}
+                                    onClick={doStar}
+                                >
+                                    ★ STAR UP
+                                </button>
+                            )}
+                            <button
+                                className="btn green"
+                                disabled={maxed || gold < cost}
+                                onClick={doLevel}
+                            >
+                                {maxed
+                                    ? "MAX LEVEL"
+                                    : `LEVEL UP ● ${fmt(cost)}`}
+                            </button>
+                        </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+// Shown when the team is full: pick which team hero the new one replaces.
+function SwapModal({ hero: h, team, owned, onPick, onClose }) {
+    return (
+        <div className="modal swap-modal" onClick={onClose}>
+            <div
+                className="modal-box swap-box"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <button className="x" onClick={onClose} aria-label="Close">
+                    ✕
+                </button>
+                <h2>TEAM IS FULL</h2>
+                <p className="swap-sub">
+                    Pick a hero to replace with{" "}
+                    <b style={{ color: RARITY[h.rarity].color }}>
+                        {h.alias.toUpperCase()}
+                    </b>
+                </p>
+                <div className="swap-grid">
+                    {team.map((id, i) => {
+                        const t = id && heroById(id);
+                        if (!t) return null;
+                        const prog = owned[id];
+                        return (
+                            <button
+                                key={id}
+                                className="swap-slot"
+                                style={{
+                                    "--r": RARITY[t.rarity].color,
+                                    "--f": FACTIONS[t.faction].color,
+                                }}
+                                onClick={() => onPick(i)}
+                            >
+                                <div className="tplate">
+                                    <img
+                                        className="px"
+                                        src={heroSprite(t)}
+                                        alt=""
+                                    />
+                                </div>
+                                <b>{t.alias.toUpperCase()}</b>
+                                <small>
+                                    {t.rarity} · LV {prog.lvl}
+                                </small>
+                                <small>PWR {fmt(heroPower(id, prog))}</small>
+                                <em>REPLACE</em>
+                            </button>
+                        );
+                    })}
+                </div>
+                <button className="btn purple" onClick={onClose}>
+                    CANCEL
+                </button>
             </div>
         </div>
     );
@@ -232,6 +327,27 @@ export default function Heroes({
     const [info, setInfo] = useState(false); // the collection details popup (index tab)
     const [drag, setDrag] = useState(null); // { id, from } while a hero is being dragged (from = slot index, or null when from the list)
     const [over, setOver] = useState(null); // slot index (or 'list') under the pointer
+    const [swap, setSwap] = useState(null); // hero id waiting for the player to choose which team hero it replaces
+    const [tools, setTools] = useState(() => {
+        try {
+            return localStorage.getItem("pixel-realms-heroes-tools") !== "0";
+        } catch {
+            return true;
+        }
+    }); // sort / search / tier filters visible
+    const toggleTools = () =>
+        setTools((v) => {
+            const n = !v;
+            try {
+                localStorage.setItem(
+                    "pixel-realms-heroes-tools",
+                    n ? "1" : "0",
+                );
+            } catch {
+                /* ignore */
+            }
+            return n;
+        });
 
     // drop a hero on a slot: move / swap inside the team, or bring one in from the list
     const dropOnSlot = (to) => {
@@ -241,7 +357,7 @@ export default function Heroes({
         }
         const t = [...save.team];
         const occupant = t[to];
-        if (drag && !teamLocked && drag.from !== null && teamCount > 1) {
+        if (drag.from !== null) {
             t[drag.from] = occupant;
             t[to] = drag.id;
         } else {
@@ -255,7 +371,7 @@ export default function Heroes({
     };
     // drop a team hero back on the list: take it off the team (one hero must stay)
     const dropOnList = () => {
-        if (drag && drag.from !== null && teamCount > 1) {
+        if (drag && !teamLocked && drag.from !== null && teamCount > 1) {
             const t = [...save.team];
             t[drag.from] = null;
             onSetTeam(t);
@@ -266,6 +382,34 @@ export default function Heroes({
     const endDrag = () => {
         setDrag(null);
         setOver(null);
+    };
+    // hero popup button: add to the first free slot, or (team full) ask which hero to replace. In the team already: take it off.
+    const toggleTeam = (id) => {
+        if (teamLocked) return;
+        const t = [...save.team];
+        const at = t.indexOf(id);
+        if (at >= 0) {
+            if (teamCount > 1) {
+                t[at] = null;
+                onSetTeam(t);
+            }
+            return;
+        }
+        const free = t.findIndex((x) => !x);
+        if (free >= 0) {
+            t[free] = id;
+            onSetTeam(t);
+        } else setSwap(id);
+    };
+    const replaceSlot = (slot) => {
+        if (!swap || teamLocked) {
+            setSwap(null);
+            return;
+        }
+        const t = [...save.team];
+        t[slot] = swap;
+        onSetTeam(t);
+        setSwap(null);
     };
     const teamCount = save.team.filter(Boolean).length;
     const power = (h) => heroPower(h.id, save.owned[h.id]);
@@ -358,10 +502,10 @@ export default function Heroes({
             </div>
         );
     };
+
     const anyShut = Object.entries(shut).some(
         ([k, v]) => v && k.startsWith(`${tab}:`),
     );
-
     const isShut = (k) => !filtering && !!shut[`${tab}:${k}`];
     const toggle = (k) =>
         setShut((o) => ({ ...o, [`${tab}:${k}`]: !o[`${tab}:${k}`] }));
@@ -410,13 +554,21 @@ export default function Heroes({
                     CLOSE
                 </button>
             </div>
+
+            {tab === "mine" && teamLocked && (
+                <div className="tlock">
+                    🔒 A HERO HAS FALLEN · TEAM LOCKED UNTIL THE NEXT WAVE
+                </div>
+            )}
             {tab === "mine" && (
                 <div className={`tstrip ${drag ? "dragging" : ""}`}>
-                    {" "}
                     <div className="tinfo">
                         <span>TEAM</span>
                         <b>{teamCount}/4</b>
-                        <small>POWER {fmt(teamPower)}</small>
+                        <small>
+                            <i>POWER </i>
+                            {fmt(teamPower)}
+                        </small>
                     </div>
                     {save.team.map((id, i) => {
                         const h = id && heroById(id);
@@ -488,14 +640,9 @@ export default function Heroes({
                     })}
                 </div>
             )}
+
             <div className="tbar">
                 <div className="tcount">
-                    {tab === "mine" && teamLocked && (
-                        <div className="tlock">
-                            🔒 A HERO HAS FALLEN · TEAM LOCKED UNTIL THE NEXT
-                            WAVE
-                        </div>
-                    )}
                     {tab === "mine" ? (
                         <span>
                             <b>{owned.length}</b> HEROES
@@ -552,62 +699,111 @@ export default function Heroes({
                         </>
                     )}
                 </div>
-                <div className="sorts">
-                    <span>SORT</span>
-                    {sorts.map(([k, label]) => (
-                        <button
-                            key={k}
-                            className={`sbtn ${eff === k ? "on" : ""}`}
-                            onClick={() => setSort(k)}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </div>
-            </div>
-            <div className="filters">
-                <input
-                    className="search"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="SEARCH NAME"
-                    maxLength={20}
-                />
-                <div className="tierchips">
-                    <button
-                        className={`tchip ${!tierF ? "on" : ""}`}
-                        onClick={() => setTierF(null)}
-                    >
-                        ALL
-                    </button>
-                    {[...TIERS].reverse().map((t) => (
-                        <button
-                            key={t}
-                            className={`tchip ${tierF === t ? "on" : ""}`}
-                            style={{ "--c": RARITY[t].color }}
-                            onClick={() => setTierF(tierF === t ? null : t)}
-                        >
-                            {t}
-                        </button>
-                    ))}
-                </div>
                 <button
-                    className="sbtn"
-                    onClick={() =>
-                        setShut(
-                            anyShut
-                                ? {}
-                                : Object.fromEntries(
-                                      [...TIERS, ...FKEYS, "undiscovered"].map(
-                                          (k) => [`${tab}:${k}`, true],
-                                      ),
-                                  ),
-                        )
-                    }
+                    className={`sbtn tools-btn ${tools ? "on" : ""}`}
+                    onClick={toggleTools}
+                    aria-expanded={tools}
                 >
-                    {anyShut ? "EXPAND ALL" : "COLLAPSE ALL"}
+                    FILTERS {tools ? "▲" : "▼"}
+                    {!tools && filtering && <i className="fdot" />}
                 </button>
+                {tools && (
+                    <>
+                        <div className="sorts">
+                            <span>SORT</span>
+                            {sorts.map(([k, label]) => (
+                                <button
+                                    key={k}
+                                    className={`sbtn ${eff === k ? "on" : ""}`}
+                                    onClick={() => setSort(k)}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                        <label className="m-sel sort-sel">
+                            <span>SORT</span>
+                            <select
+                                value={eff}
+                                onChange={(e) => setSort(e.target.value)}
+                            >
+                                {sorts.map(([k, label]) => (
+                                    <option key={k} value={k}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </>
+                )}
             </div>
+
+            {tools && (
+                <div className="filters">
+                    <input
+                        className="search"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                        placeholder="SEARCH NAME"
+                        maxLength={20}
+                    />
+                    <select
+                        className="m-sel tier-sel"
+                        value={tierF || ""}
+                        onChange={(e) => setTierF(e.target.value || null)}
+                        aria-label="Filter by tier"
+                    >
+                        <option value="">ALL TIERS</option>
+                        {[...TIERS].reverse().map((t) => (
+                            <option key={t} value={t}>
+                                {t}
+                            </option>
+                        ))}
+                    </select>
+                    <div className="tierchips">
+                        <button
+                            className={`tchip ${!tierF ? "on" : ""}`}
+                            onClick={() => setTierF(null)}
+                        >
+                            ALL
+                        </button>
+                        {[...TIERS].reverse().map((t) => (
+                            <button
+                                key={t}
+                                className={`tchip ${tierF === t ? "on" : ""}`}
+                                style={{ "--c": RARITY[t].color }}
+                                onClick={() => setTierF(tierF === t ? null : t)}
+                            >
+                                {t}
+                            </button>
+                        ))}
+                    </div>
+                    <button
+                        className="sbtn"
+                        onClick={() =>
+                            setShut(
+                                anyShut
+                                    ? {}
+                                    : Object.fromEntries(
+                                          [
+                                              ...TIERS,
+                                              ...FKEYS,
+                                              "undiscovered",
+                                          ].map((k) => [`${tab}:${k}`, true]),
+                                      ),
+                            )
+                        }
+                    >
+                        <span className="d-only">
+                            {anyShut ? "EXPAND ALL" : "COLLAPSE ALL"}
+                        </span>
+                        <span className="m-only">
+                            {anyShut ? "▶ ALL" : "▼ ALL"}
+                        </span>
+                    </button>
+                </div>
+            )}
+
             <div
                 className={`hlist ${drag?.from !== null && drag ? "dropzone" : ""} ${over === "list" ? "over" : ""}`}
                 onDragOver={(e) => {
@@ -647,14 +843,31 @@ export default function Heroes({
                     </section>
                 )}
             </div>
+
             {selHero && save.owned[sel] && (
                 <HeroModal
                     hero={selHero}
                     prog={save.owned[sel]}
                     gold={save.gold}
+                    inTeam={save.team.includes(sel)}
+                    teamCount={teamCount}
+                    teamLocked={teamLocked}
+                    onToggleTeam={() => toggleTeam(sel)}
                     onLevel={onLevel}
                     onStarUp={onStarUp}
-                    onClose={() => setSel(null)}
+                    onClose={() => {
+                        setSwap(null);
+                        setSel(null);
+                    }}
+                />
+            )}
+            {swap && heroById(swap) && (
+                <SwapModal
+                    hero={heroById(swap)}
+                    team={save.team}
+                    owned={save.owned}
+                    onPick={replaceSlot}
+                    onClose={() => setSwap(null)}
                 />
             )}
         </div>

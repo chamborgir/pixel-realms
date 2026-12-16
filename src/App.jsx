@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Battle from "./components/Battle.jsx";
+import { useFullscreen } from "./lib/fullscreen.js";
 const Heroes = lazy(() => import("./components/Heroes.jsx"));
 const Summon = lazy(() => import("./components/Summon.jsx"));
 const Profile = lazy(() => import("./components/Profile.jsx"));
@@ -191,6 +192,7 @@ export default function App() {
     }, [save.level]);
     const uid = useRef(0);
 
+    const fs = useFullscreen();
     const makeBattle = (s) =>
         createBattle({
             team: s.team.filter(Boolean),
@@ -229,6 +231,29 @@ export default function App() {
             if (e.type === "waveClear")
                 audio.sfx(e.boss ? "bossClear" : "waveClear");
             if (e.type === "chest") audio.sfx("chest");
+            if (e.type === "foeSkill") {
+                audio.sfx("ultCast");
+                bannerRef.current = {
+                    who: e.boss ? `BOSS · ${e.who}` : e.who,
+                    name: e.name,
+                    color: e.color,
+                    finale: false,
+                    foe: true,
+                    small: !e.boss,
+                    style: "",
+                    born: now,
+                };
+            }
+            if (e.type === "text")
+                floatersRef.current.push({
+                    id: ++uid.current,
+                    x: e.x,
+                    y: e.y,
+                    text: e.text,
+                    color: e.color,
+                    big: true,
+                    born: now,
+                });
             if (e.type === "waveFail") audio.sfx("waveFail");
             if (e.type === "hit")
                 floatersRef.current.push({
@@ -628,6 +653,7 @@ export default function App() {
                     target={save.settings.target}
                     muted={save.settings.muted}
                     onMute={toggleMute}
+                    fs={fs}
                     onPause={() => setPaused((p) => !p)}
                     onSpeed={() =>
                         setSetting(
@@ -656,7 +682,7 @@ export default function App() {
                     }
                 />
             </div>
-            <Menu active={menu} onSelect={pick} />
+            <Menu active={menu} onSelect={pick} fs={fs} />{" "}
             <HeroCards battle={b} onUlt={(id, slot) => castUlt(b, id, slot)} />
             {paused && <div className="center-msg pause">PAUSED</div>}
             {menu === "battle" && b.heroes.length === 0 && (
@@ -691,7 +717,6 @@ export default function App() {
                     onRestart={restart}
                 />
             )}
-
             <Suspense fallback={<LazyLoader />}>
                 {menu === "heroes" && (
                     <Heroes

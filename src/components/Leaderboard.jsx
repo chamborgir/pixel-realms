@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BOARDS, fetchLeaderboard } from "../lib/leaderboard.js";
+import PlayerProfile from "./PlayerProfile.jsx";
 
 const fmt = (n) => Math.floor(n).toLocaleString();
 const MEDAL = ["#ffd23f", "#d5dbe8", "#d98a4a"];
@@ -25,6 +26,7 @@ export default function Leaderboard({ cloud, onClose, onLogin }) {
         error: "",
         loading: cloud.enabled,
     });
+    const [view, setView] = useState(null); // the leaderboard row whose player profile is open
     const seq = useRef(0);
 
     const load = useCallback(
@@ -55,6 +57,20 @@ export default function Leaderboard({ cloud, onClose, onLogin }) {
     const mine = rows.find((r) => r.me);
     const shown = rows.filter((r) => !r.me || r.pos <= 50);
     const apart = mine && mine.pos > 50; // your own row, when you are outside the top 50
+
+    const open = (r) => setView(r);
+    const rowProps = (r) => ({
+        role: "button",
+        tabIndex: 0,
+        title: "View player profile",
+        onClick: () => open(r),
+        onKeyDown: (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                open(r);
+            }
+        },
+    });
 
     return (
         <div className="screen lb">
@@ -117,12 +133,13 @@ export default function Leaderboard({ cloud, onClose, onLogin }) {
                     {shown.map((r) => (
                         <div
                             key={r.pos}
-                            className={`lb-row ${r.me ? "me" : ""} ${r.pos <= 3 ? "podium" : ""}`}
+                            className={`lb-row click ${r.me ? "me" : ""} ${r.pos <= 3 ? "podium" : ""}`}
                             style={
                                 r.pos <= 3
                                     ? { "--m": MEDAL[r.pos - 1] }
                                     : undefined
                             }
+                            {...rowProps(r)}
                         >
                             <div className="lb-pos">
                                 {r.pos <= 3 ? "♛" : ""}
@@ -135,13 +152,19 @@ export default function Leaderboard({ cloud, onClose, onLogin }) {
                                 </b>
                                 <small>{sub(kind, r)}</small>
                             </div>
-                            <div className="lb-val">{main(kind, r)}</div>
+                            <div className="lb-val">
+                                {main(kind, r)}
+                                <i className="lb-go">›</i>
+                            </div>
                         </div>
                     ))}
                     {apart && (
                         <>
                             <div className="lb-gap">· · ·</div>
-                            <div className="lb-row me">
+                            <div
+                                className="lb-row click me"
+                                {...rowProps(mine)}
+                            >
                                 <div className="lb-pos">
                                     <b>{mine.pos}</b>
                                 </div>
@@ -152,19 +175,24 @@ export default function Leaderboard({ cloud, onClose, onLogin }) {
                                     </b>
                                     <small>{sub(kind, mine)}</small>
                                 </div>
-                                <div className="lb-val">{main(kind, mine)}</div>
+                                <div className="lb-val">
+                                    {main(kind, mine)}
+                                    <i className="lb-go">›</i>
+                                </div>
                             </div>
                         </>
                     )}
                     {top.length > 0 && (
                         <div className="lb-note">
-                            Top 50 players. Scores update when a player's save
-                            syncs (about every 20 seconds). DEFEATED counts
-                            every enemy, bosses included.
+                            Top 50 players. Tap a player to see their profile.
+                            Scores update when a player's save syncs (about
+                            every 20 seconds). DEFEATED counts every enemy,
+                            bosses included.
                         </div>
                     )}
                 </div>
             )}
+            {view && <PlayerProfile row={view} onClose={() => setView(null)} />}
         </div>
     );
 }

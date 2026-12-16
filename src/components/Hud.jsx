@@ -46,7 +46,6 @@ export function TopBar({ save, wave, onProfile }) {
     );
 }
 
-// Minimalist battle controls: one slim strip under the wave banner.
 export function Controls({
     paused,
     speed,
@@ -58,6 +57,7 @@ export function Controls({
     onAuto,
     onTarget,
     onMute,
+    fs,
 }) {
     return (
         <div className="controls">
@@ -89,10 +89,19 @@ export function Controls({
             >
                 {muted ? "♪ OFF" : "♪ ON"}
             </button>
+            {fs && fs.supported && (
+                <button
+                    className={`fs ${fs.on ? "on" : ""}`}
+                    title={fs.on ? "Exit full screen" : "Full screen"}
+                    aria-label="Full screen"
+                    onClick={fs.toggle}
+                >
+                    {fs.on ? "⤡" : "⤢"}
+                </button>
+            )}
         </div>
     );
 }
-
 // Every skill button is the same size for every hero: a row of up to 3 equal buttons (I, II, ULT).
 // Heroes with a single skill get one button, SSSR heroes two, SSSR+ heroes three.
 // Wide desktop screens show the skill name on the button, smaller screens show I / II / ULT (hover for the name).

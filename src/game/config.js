@@ -109,6 +109,19 @@ export const CFG = {
     ENEMY_ATK_MULT: num("ENEMY_ATK_MULT", 1),
     BOSS_HP_MULT: num("BOSS_HP_MULT", 12),
     BOSS_ATK_MULT: num("BOSS_ATK_MULT", 2.5),
+    // ----- enemy tiers: GRUNT (normal), ELITE (1 skill), CHAMPION (2 skills); bosses have 3 skills + enrage -----
+    ELITE_START_WAVE: num("ELITE_START_WAVE", 4),
+    ELITE_MAX_CHANCE: num("ELITE_MAX_CHANCE", 0.5),
+    CHAMP_START_WAVE: num("CHAMP_START_WAVE", 15),
+    CHAMP_MAX_CHANCE: num("CHAMP_MAX_CHANCE", 0.35),
+    ELITE_HP_MULT: num("ELITE_HP_MULT", 2),
+    ELITE_ATK_MULT: num("ELITE_ATK_MULT", 1.4),
+    ELITE_REWARD_MULT: num("ELITE_REWARD_MULT", 2),
+    CHAMP_HP_MULT: num("CHAMP_HP_MULT", 3.5),
+    CHAMP_ATK_MULT: num("CHAMP_ATK_MULT", 1.8),
+    CHAMP_REWARD_MULT: num("CHAMP_REWARD_MULT", 3.5),
+    ENEMY_SKILL_DMG_MULT: num("ENEMY_SKILL_DMG_MULT", 1), // 0.5 = enemy skills hit half as hard
+
     REVIVE_PCT: num("REVIVE_PCT", 0.2), // share of your gems a revive costs
     REVIVE_MIN: num("REVIVE_MIN", 10),
 

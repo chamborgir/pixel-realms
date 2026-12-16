@@ -1,21 +1,71 @@
-add a button for full screen, specially for the mobile screen so that it will take the full screen size
+
+-------------------------------------
 
 
+Part 2: Equipment System, Inventory & Item Index
+Prompt to send:
+"Implement a full Equipment and Item Index system:
 
-add tiers also for enemies, and give them skills, specially the boss. 
+Item Categories & Rarities: Create 6 equipment types: Sword, Helmet, Armor, Boots, Ring, and Pendant. For each of the 6 types, generate 5 unique items across all 7 rarities (C, UC, R, SR, SSR, SSS, SSSR+)—totaling 35 items per type (210 items total) with scaling stat boosts (ATK, HP, DEF, Crit, etc.).
 
-add items for boosting powers like armor weapon acceccories with the same rarities and add a shop shop that resets every 30mins, where it displays items. items costs varies from gem and gold depending the type and rarity of item. each hero can equip items. players can have multiple the same item but only one hero can equip per item
+Inventory & Equipping Rules: Players can own multiple copies of the same item in their inventory (can also star up). Add equipment slots (Weapon, Helmet, Armor, Boots, Ring, Pendant) to each Hero's detail screen. Enforce a strict rule: one specific item instance can only be equipped by one hero at a time (if another hero equips it, it must unequip from the previous hero or show as 'Equipped by [Hero Name]').
 
-sword, helmet, armor, boots, rings, pendants. (5 C, 5 UC, 5 R, 5 SR, 5 SSR, 5 SSS, 5 SSSR+ each)
+hero modal shows hero sprite and the right side (bottom for mobile) stats or items slot (can be switched with a button) and selecting item slot open a new modal displaying all owned compatible items for the slot
 
-add also index for items
+Item Index: Add an 'Item Index' (Collection/Codex) tab alongside the existing Hero Index so players can view all 210 items, their stats, and which ones they have discovered."
 
-add a world boss that spawns every 4hours where all players can join and use 2 of their own heroes. scale the world boss base from the total power of all players, boss drops equal items golds and gems
+Part 3: Timed Item Shop
+Prompt to send:
+"Create a dynamic Item Shop system:
 
-add also an admin dashboard where they can manipulate multiplier, can give gifts like items, gold, gems, via inbox (add another button) and expires also if the admin sets time. they can also manipulate summon rates, summon costs 
+30-Minute Auto-Reset: Add a Shop UI with a live countdown timer that automatically refreshes its stock every 30 minutes (using timestamps so it stays accurate even if the tab is closed), plus an optional manual refresh button.
 
-make it work offline if possible, offline mode can only grind, and cant join to online worldboss etc unless they go online mode.
+Shop Inventory & Pricing: Display a curated selection of random items from the new equipment database (Sword, Helmet, Armor, Boots, Ring, Pendant) across various rarities.
 
+Currency Scaling: Set item prices to use either Gold or Gems depending on the item's type and rarity (e.g., C to R cost Gold; SR to SSSR+ cost Gems or high amounts of Gold). Deduct currency upon purchase and add the item instance directly to the player's inventory."
+
+Part 4: Enemy Tiers & Boss Skills
+Prompt to send:
+"Upgrade the combat and enemy system:
+
+Enemy Tiers: Assign tiers/rarities to all regular enemies and bosses (matching the C, UC, R, SR, SSR, SSS, SSSR+ scaling) with visual badges and stat multipliers based on their tier.
+
+Enemy & Boss Skills: Give enemies active and passive abilities during combat. Give Bosses distinct, powerful signature skills (e.g., AoE attacks, stuns, self-heals, shields, or enrage mechanics) with visual telegraphs/animations and cooldowns in the battle log/UI."
+
+
+Part 6: 4-Hour Global World Boss
+Prompt to send:
+"Add a recurring Online World Boss event:
+
+4-Hour Spawn Cycle: Schedule a World Boss that spawns every 4 hours with a visible timer showing either active battle time remaining or countdown until the next spawn.
+
+Dynamic Power Scaling: Calculate the World Boss's max HP and stats dynamically based on the combined total power of all registered/participating players so it remains a server-wide challenge.
+
+2-Hero Squad & Equal Rewards: Allow each player to select 2 of their own heroes to fight the World Boss. When the World Boss is defeated (or when the event concludes), distribute equal rewards (Gold, Gems, and high-tier Equipment drops) to all players who participated."
+
+Part 7: Inbox System & Admin Dashboard
+Prompt to send:
+"Build an Player Inbox and a secure Admin Dashboard:
+
+Player Inbox: Add an 'Inbox' button with a red notification badge on the main screen. Players can view messages, claim attached rewards (Items, Gold, Gems), and delete read mail. Include an expiration countdown on timed mail; expired mail automatically disappears or disables claiming.
+
+Admin Dashboard: Add an Admin Panel (accessible via an admin flag/password or special toggle) with controls to:
+
+Adjust global multipliers (EXP rate, Gold drop rate, Item drop rate).
+
+Manipulate Summon Rates (adjust drop percentages per rarity) and Summon Costs (Gold/Gem cost per pull).
+
+Send Mail/Gifts to a specific player or all players, allowing the admin to attach custom amounts of Gold, Gems, or specific Equipment items, and set a custom expiration timer (in hours/days)."
+
+Part 8: Offline Grinding & Online Sync Mode
+Prompt to send:
+"Implement Offline Mode support with online feature gating:
+
+Local Storage & Offline Detection: Cache the player's profile, heroes, inventory, and shop state locally (localStorage/IndexedDB) and detect network status (navigator.onLine).
+
+Offline Restrictions: When offline (or toggled into Offline Mode), allow the player to freely grind campaign stages, level up heroes, equip items, and use the local shop. Disable and gray out online-only features (World Boss, Leaderboards, Inbox claiming, and Admin cloud sync) with a clear 'Online Connection Required' badge.
+
+Reconnection Sync: When the player goes back online, automatically sync their offline progress (gained Gold, EXP, stages, and items) back to the main state/database without losing data."
 
 
 ----------------------------------------------------------------------------------------------------DONE------------------------------------------------------------------------------------------
@@ -100,5 +150,26 @@ fix the modal bg darkened when selecting a hero, it is cut on the right, close a
 
 the side buttons should show accross all pages (profile, summon, heroes, ranking) and fix the pages UIs on the mobile screen like the overlapping hamburger button at the top and the close button, top banner of pages should stick and always show even when scrolling so that it will be easy to navigate and go back
 
+email rate limit exceeded in supabase when creating new acc
 
+UI & Mobile Responsiveness:
+
+Refine overall layout for mobile responsiveness, optimizing button sizes, placement, and UI compactness.
+Fix hero card banners and center all card text.
+Move the close (X) button inside the modal container rather than at the top-right screen edge.
+Add a fullscreen mode toggle for mobile views.
+
+Team Selection Logic:
+
+Tapping a hero card opens, add an action button to add them to the team. (keep drag and drop function)
+If an empty team slot exists: Automatically assign the hero to the open slot.
+If the team is full: Open a modal displaying the current lineup, allowing the user to select a slot to replace.
+
+Part 5: Leaderboard Profile Inspection
+Prompt to send:
+"Make the Leaderboard interactive:
+
+Clickable Player Rows: Allow players to click on any user listed on the Leaderboard.
+
+Public Profile Modal: Clicking a player opens a read-only 'Player Profile' modal displaying their username, avatar/frame, total power, highest stage cleared, their active team lineup (heroes, levels, stars), and the equipment currently equipped on those heroes."
 

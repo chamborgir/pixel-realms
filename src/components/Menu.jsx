@@ -10,9 +10,9 @@ const NAV = [
     { id: "home", label: "HOME", icon: "⌂" },
 ];
 
-// Navigation. On a wide screen it is a slim icon rail on the left. When the screen gets narrow the rail
+// Minimalist navigation. On a wide screen it is a slim icon rail on the left. When the screen gets narrow the rail
 // disappears and the hamburger button (top right) opens the same list as a drawer.
-export default function Menu({ active, onSelect }) {
+export default function Menu({ active, onSelect, fs }) {
     const [open, setOpen] = useState(false);
     const go = (id) => {
         setOpen(false);
@@ -32,6 +32,16 @@ export default function Menu({ active, onSelect }) {
                         <small>{m.label}</small>
                     </button>
                 ))}
+                {fs && fs.supported && (
+                    <button
+                        className={fs.on ? "on" : ""}
+                        title="FULL SCREEN"
+                        onClick={fs.toggle}
+                    >
+                        <span>{fs.on ? "⤡" : "⤢"}</span>
+                        <small>FULL</small>
+                    </button>
+                )}
             </nav>
 
             <button
@@ -62,6 +72,19 @@ export default function Menu({ active, onSelect }) {
                         {m.label}
                     </button>
                 ))}
+                {fs && fs.supported && (
+                    <button
+                        className={`drawer-item ${fs.on ? "on" : ""}`}
+                        tabIndex={open ? 0 : -1}
+                        onClick={() => {
+                            setOpen(false);
+                            fs.toggle();
+                        }}
+                    >
+                        <span className="icon">{fs.on ? "⤡" : "⤢"}</span>
+                        {fs.on ? "EXIT FULL SCREEN" : "FULL SCREEN"}
+                    </button>
+                )}
             </aside>
         </>
     );

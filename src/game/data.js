@@ -1,4 +1,5 @@
 import { GENERATED } from "./roster.js";
+import { CFG } from "./config.js";
 
 // Original heroes in three fighting styles. All names and designs are original.
 export const FACTIONS = {
@@ -683,3 +684,144 @@ export const HEROES = [...RAW_HEROES, ...GENERATED].map((h) => {
 });
 
 export const heroById = (id) => HEROES.find((h) => h.id === id);
+
+// ---------- enemy tiers ----------
+// GRUNT: no skills. ELITE: 1 skill. CHAMPION: 2 skills. BOSS: 3 skills and goes into a rage at half HP.
+export const FOE_TIERS = {
+    grunt: {
+        name: "GRUNT",
+        color: "#e6e6f0",
+        hp: 1,
+        atk: 1,
+        reward: 1,
+        size: 1,
+        skills: 0,
+    },
+    elite: {
+        name: "ELITE",
+        color: "#5b9bff",
+        hp: CFG.ELITE_HP_MULT,
+        atk: CFG.ELITE_ATK_MULT,
+        reward: CFG.ELITE_REWARD_MULT,
+        size: 1.12,
+        skills: 1,
+    },
+    champion: {
+        name: "CHAMPION",
+        color: "#c77dff",
+        hp: CFG.CHAMP_HP_MULT,
+        atk: CFG.CHAMP_ATK_MULT,
+        reward: CFG.CHAMP_REWARD_MULT,
+        size: 1.25,
+        skills: 2,
+    },
+    boss: {
+        name: "BOSS",
+        color: "#ff5a5a",
+        hp: 1,
+        atk: 1,
+        reward: 1,
+        size: 1,
+        skills: 3,
+    },
+};
+
+// enemy skill types: heavy = big hit on one hero, sweep = hits the whole team, drain = hit + heal itself,
+// stun = hit + the hero cannot act for a while, guard = takes half damage for a while, rally = heals every enemy
+export const FOE_SKILLS = {
+    smash: {
+        name: "Crushing Blow",
+        type: "heavy",
+        mult: 2.6,
+        cd: 7000,
+        color: "#ffb347",
+    },
+    sweep: {
+        name: "Shockwave",
+        type: "sweep",
+        mult: 0.9,
+        cd: 9000,
+        color: "#ff7b7b",
+    },
+    drain: {
+        name: "Life Leech",
+        type: "drain",
+        mult: 1.3,
+        cd: 8000,
+        color: "#c46bff",
+    },
+    guard: {
+        name: "Hardened Shell",
+        type: "guard",
+        dur: 4000,
+        cd: 10000,
+        color: "#7fd3ff",
+    },
+    rally: {
+        name: "War Cry",
+        type: "rally",
+        pct: 0.15,
+        cd: 11000,
+        color: "#ffd23f",
+    },
+    stun: {
+        name: "Stunning Strike",
+        type: "stun",
+        mult: 1.0,
+        stun: 2200,
+        cd: 9000,
+        color: "#fff36b",
+    },
+};
+// regular monsters pick their skills by body type (an ELITE uses the first one, a CHAMPION both)
+export const SKILLS_OF_GRID = {
+    slime: ["guard", "drain"],
+    oni: ["smash", "rally"],
+    giant: ["smash", "stun"],
+    samurai: ["stun", "guard"],
+    wolf: ["drain", "sweep"],
+    wisp: ["sweep", "rally"],
+};
+// every boss has three skills of its own: [skill type, its own name]
+export const BOSS_SKILLS = [
+    [
+        ["smash", "Warlord Cleave"],
+        ["rally", "Dark Banner"],
+        ["sweep", "Demon Roar"],
+    ], // Oni Warlord
+    [
+        ["guard", "Wall of Stone"],
+        ["smash", "Colossus Fist"],
+        ["stun", "Earth Shaker"],
+    ], // Wall Colossus
+    [
+        ["drain", "Royal Slurp"],
+        ["guard", "Jelly Armor"],
+        ["sweep", "Goo Tsunami"],
+    ], // King Gloop
+    [
+        ["stun", "Frozen Bite"],
+        ["sweep", "Blizzard Howl"],
+        ["drain", "Frost Feast"],
+    ], // Frost Fang
+    [
+        ["drain", "Soul Siphon"],
+        ["sweep", "Ghost Wave"],
+        ["stun", "Fear Gaze"],
+    ], // Phantom Lord
+    [
+        ["smash", "Shogun Slash"],
+        ["guard", "Iron Stance"],
+        ["sweep", "Sand Storm"],
+    ], // Sand Shogun
+    [
+        ["sweep", "Inferno Breath"],
+        ["smash", "Magma Slam"],
+        ["stun", "Molten Chains"],
+    ], // Inferno Titan
+];
+export const foeSkill = (key, name) => ({
+    ...FOE_SKILLS[key],
+    key,
+    name: name || FOE_SKILLS[key].name,
+});
