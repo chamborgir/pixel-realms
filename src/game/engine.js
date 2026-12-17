@@ -346,7 +346,7 @@ const alive = (list) => list.filter((u) => !u.dead);
 function damage(b, target, amount, crit, source) {
     if (target.dead) return;
     if (target.guard > 0) amount *= 0.5; // HARDENED: half damage while the guard lasts
-    if (target.def) amount *= 1 - target.def; // gear: DEF = share of the damage a hero shrugs off
+    if (target.side === "hero" && target.def) amount *= 1 - target.def;
     const dmg = Math.max(1, Math.round(amount));
     target.hp -= dmg;
     target.hitT = 220;

@@ -42,9 +42,9 @@ export function TopBar({ save, wave, onProfile }) {
                 </div>
             </div>
             <div className="panel money">
-                <span className="gem">◆</span>
+                <span className="gem">G</span>
                 <b>{fmt(save.gems)}</b>
-                <span className="coin">●</span>
+                <span className="coin">C</span>
                 <b>{fmt(save.gold)}</b>
             </div>
         </div>

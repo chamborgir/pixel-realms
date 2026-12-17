@@ -137,10 +137,10 @@ export const CFG = {
 
     // ----- equipment: stat sizes, drops, stars and selling -----
     ITEM_STAT_MULT: num("ITEM_STAT_MULT", 1), // 2 = every item gives twice the bonus
-    ITEM_STAR_COPIES: json("ITEM_STAR_COPIES", [2, 3, 4, 5]), // spare copies of the same item eaten by each star up (1>2, 2>3 ...): 4 entries = max 5 stars
-    ITEM_STAR_GOLD: json("ITEM_STAR_GOLD", [300, 1500, 6000, 20000]), // gold for the same star ups (x the item's tier)
-    ITEM_STAR_BONUS: num("ITEM_STAR_BONUS", 0.15), // every star adds this share of the item's bonus (0.15 = +15% per star)
-    ITEM_DROP_WAVE: num("ITEM_DROP_WAVE", 0.2), // chance that clearing a normal wave drops an item (0 - 1)
+    ITEM_MAX_LEVEL: num("ITEM_MAX_LEVEL", 50), // items level up with gold (no more star ups with duplicates)
+    ITEM_LEVEL_BONUS: num("ITEM_LEVEL_BONUS", 0.02), // every item level adds this share of the item's bonus (0.02 = +2% per level, so level 50 = almost double)
+    ITEM_LEVEL_COST_MULT: num("ITEM_LEVEL_COST_MULT", 1.5), // an item level costs this many times a hero level (1.5 = 50% more), scaled by the item's bonuses
+    ITEM_SELL_PCT: num("ITEM_SELL_PCT", 0.5), // selling gives back this share of what you paid for the item and of the gold you put into its levels    ITEM_DROP_WAVE: num("ITEM_DROP_WAVE", 0.2), // chance that clearing a normal wave drops an item (0 - 1)
     ITEM_DROP_BOSS: num("ITEM_DROP_BOSS", 2), // items dropped by a boss wave
     ITEM_DROP_WEIGHTS: json("ITEM_DROP_WEIGHTS", {
         C: 40,
@@ -157,6 +157,36 @@ export const CFG = {
     ITEM_CAP_CRIT: num("ITEM_CAP_CRIT", 60), // most extra crit chance gear can give (%, on top of the base 15%)
     ITEM_CAP_SPD: num("ITEM_CAP_SPD", 60), // most attack speed gear can give (%)
 
+    // ----- item shop: boss drops and the shop both roll tiers from ITEM_ODDS (weights, they need not add up to 100) -----
+    ITEM_ODDS: json("ITEM_ODDS", {
+        C: 30,
+        UC: 25,
+        R: 20,
+        SR: 15,
+        SSR: 7.5,
+        SSSR: 2,
+        "SSSR+": 0.5,
+    }),
+    SHOP_MINUTES: num("SHOP_MINUTES", 5), // the stock refreshes by itself this often (kept by timestamp, so it also runs while the game is closed)
+    SHOP_SIZE: num("SHOP_SIZE", 6), // items per stock
+    SHOP_PITY: num("SHOP_PITY", 50), // every this many refreshes without a SSSR+ item, the next stock holds one
+    SHOP_REFRESH_PCT: num("SHOP_REFRESH_PCT", 0.5), // a manual refresh costs this share of your gems
+    ITEM_PRICE: json("ITEM_PRICE", {
+        C: ["gold", 500],
+        UC: ["gold", 1500],
+        R: ["gold", 5000],
+        SR: ["gems", 200],
+        SSR: ["gems", 600],
+        SSSR: ["gems", 2000],
+        "SSSR+": ["gems", 6000],
+    }), // [currency, price] of a tier
+    ITEM_STAT_VALUE: json("ITEM_STAT_VALUE", {
+        atk: 1,
+        hp: 0.7,
+        def: 1.8,
+        crit: 1.5,
+        spd: 1.5,
+    }), // how much 1% of each bonus is worth in the shop: the price follows the item's bonuses (a 4% ATK sword is the base price)
     REVIVE_PCT: num("REVIVE_PCT", 0.2), // share of your gems a revive costs
     REVIVE_MIN: num("REVIVE_MIN", 10),
 };

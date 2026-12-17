@@ -13,7 +13,7 @@ const RANK = Object.fromEntries(TIERS.map((t, i) => [t, i]));
 const isTop = (r) => RANK[r] >= RANK.SSR; // SSR and above get the glowing reveal
 const fmt = (n) => Math.floor(n).toLocaleString();
 
-export default function Summon({ save, onSummon, onClose }) {
+export default function Summon({ save, onSummon, onClose, tabs }) {
     const [phase, setPhase] = useState("idle"); // idle -> charging -> reveal
     const [results, setResults] = useState([]);
     const timer = useRef(null);
@@ -63,13 +63,14 @@ export default function Summon({ save, onSummon, onClose }) {
         <div className="screen summon sm">
             <div className="screen-head">
                 <h2>SUMMON</h2>
-                <span className="gem">◆ {fmt(save.gems)}</span>
+                <span className="gem">G {fmt(save.gems)}</span>
                 {!charging && (
                     <button className="btn purple" onClick={onClose}>
                         CLOSE
                     </button>
                 )}
             </div>
+            {!charging && tabs}
             {phase !== "reveal" && (
                 <div className="summon-stage">
                     {!charging && !free && (
@@ -164,7 +165,7 @@ export default function Summon({ save, onSummon, onClose }) {
                                     >
                                         SUMMON x1
                                         <br />
-                                        <small>◆ {bn.cost[1]}</small>
+                                        <small>G {bn.cost[1]}</small>
                                     </button>
                                     <button
                                         className="btn green"
@@ -173,7 +174,7 @@ export default function Summon({ save, onSummon, onClose }) {
                                     >
                                         SUMMON x10
                                         <br />
-                                        <small>◆ {bn.cost[10]}</small>
+                                        <small>G {bn.cost[10]}</small>
                                     </button>
                                 </div>
                             )}
@@ -223,7 +224,7 @@ export default function Summon({ save, onSummon, onClose }) {
                                             ? "NEW!"
                                             : r.kind === "card"
                                               ? `+1 CARD · NOW ${r.cards}/${r.need}`
-                                              : `+${fmt(r.gold)} ●`}
+                                              : `+${fmt(r.gold)} C`}
                                     </span>
                                 </div>
                             );
@@ -281,7 +282,7 @@ export default function Summon({ save, onSummon, onClose }) {
                                         pull(results.length, results[0].banner)
                                     }
                                 >
-                                    AGAIN x{results.length} ◆{" "}
+                                    AGAIN x{results.length} G{" "}
                                     {
                                         BANNERS[results[0].banner].cost[
                                             results.length

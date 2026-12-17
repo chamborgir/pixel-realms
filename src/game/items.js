@@ -1,12 +1,13 @@
 // Equipment: 6 slots x 7 tiers x 5 items = 210 items. Every copy a player owns is its own "instance" that can be
 // equipped by ONE hero at a time. All stats are percentages of the hero, so gear scales with level and stars.
-//   save.inv   = [{ uid, id, stars }]            every item copy the player owns
+//   save.inv   = [{ uid, id, lvl, spent, paid }]  every item copy the player owns (lvl 1-50, spent = gold put into levels, paid = what it was bought with)
 //   save.equip = { heroId: { slotId: uid } }     what each hero wears
 //   save.found = { itemId: 1 }                   items ever found (the Item Index)
 //   save.uidN  = next uid
 // Pure functions that return a new save (or null), like economy.js.
 import { CFG } from "./config.js";
 import { RARITY, TIERS } from "./data.js";
+import { levelCost } from "./economy.js";
 
 export const STATS = {
     atk: "ATK",
@@ -176,38 +177,37 @@ export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((it) => [it.id, it]));
 export const itemById = (id) => ITEM_BY_ID[id];
 export const slotOf = (id) => SLOTS.find((s) => s.id === id);
 
-// ---------- stars ----------
-const list = (v, d) =>
-    Array.isArray(v) &&
-    v.length &&
-    v.every((x) => Number.isFinite(Number(x)) && Number(x) >= 0)
-        ? v.map(Number)
-        : d;
-export const ITEM_STAR_COPIES = list(CFG.ITEM_STAR_COPIES, [2, 3, 4, 5]);
-const ITEM_STAR_GOLD = list(CFG.ITEM_STAR_GOLD, [300, 1500, 6000, 20000]);
-export const ITEM_MAX_STARS = ITEM_STAR_COPIES.length + 1;
-/** What the next star of an item costs: { copies, gold } (copies = spare, unequipped copies of the SAME item), null at max stars. */
-export function itemStarCost(rarity, stars) {
-    if (stars >= ITEM_MAX_STARS) return null;
-    const i = Math.max(0, stars - 1);
-    return {
-        copies: ITEM_STAR_COPIES[i],
-        gold: Math.round(
-            (ITEM_STAR_GOLD[Math.min(i, ITEM_STAR_GOLD.length - 1)] || 0) *
-                RARITY[rarity].mult,
-        ),
-    };
+// ---------- levels ----------
+export const ITEM_MAX_LEVEL = Math.max(1, Math.floor(CFG.ITEM_MAX_LEVEL));
+/** How good an item's bonuses are in total (a plain 4% ATK item = 4). DEF / CRIT / SPD count more than HP. Shop prices and level costs follow it. */
+export function itemWorth(item) {
+    const norm = RARITY[item.rarity].mult * CFG.ITEM_STAT_MULT;
+    return Object.entries(item.stats).reduce(
+        (a, [k, v]) => a + (v / norm) * (Number(CFG.ITEM_STAT_VALUE[k]) || 1),
+        0,
+    );
 }
-export const starMult = (stars) => 1 + CFG.ITEM_STAR_BONUS * (stars - 1);
-/** The bonus an item gives at a star level: { atk: 4, crit: 1.5 } in percent. */
-export function itemStats(item, stars = 1) {
+/** Gold for the next level of an item (a hero level x ITEM_LEVEL_COST_MULT, scaled by what the item gives), null at the max level. */
+export function itemLevelCost(item, lvl) {
+    if (lvl >= ITEM_MAX_LEVEL) return null;
+    return Math.max(
+        1,
+        Math.round(
+            levelCost(lvl) * CFG.ITEM_LEVEL_COST_MULT * (itemWorth(item) / 4),
+        ),
+    );
+}
+export const levelMult = (lvl) => 1 + CFG.ITEM_LEVEL_BONUS * (lvl - 1);
+/** The bonus an item gives at a level: { atk: 4, crit: 1.5 } in percent. */
+export function itemStats(item, lvl = 1) {
     return Object.fromEntries(
         Object.entries(item.stats).map(([k, v]) => [
             k,
-            round1(v * starMult(stars)),
+            round1(v * levelMult(lvl)),
         ]),
     );
 }
+/** Base value of an item that was found (not bought): gold, x the item's tier. */
 export const sellPrice = (item) =>
     Math.round(CFG.ITEM_SELL_GOLD * RARITY[item.rarity].mult);
 
@@ -222,14 +222,14 @@ export function equippedBy(save, uid) {
 export const equippedUid = (save, heroId, slot) =>
     (save.equip && save.equip[heroId] && save.equip[heroId][slot]) || null;
 
-/** Give the player a new copy of an item. */
-export function addItem(save, itemId) {
+/** Give the player a new copy of an item. paid = { cur: 'gold' | 'gems', amount } when it was bought (selling gives half of it back). */
+export function addItem(save, itemId, paid = null) {
     if (!ITEM_BY_ID[itemId]) return save;
     const uid = save.uidN || 1;
     return {
         ...save,
         uidN: uid + 1,
-        inv: [...(save.inv || []), { uid, id: itemId, stars: 1 }],
+        inv: [...(save.inv || []), { uid, id: itemId, lvl: 1, spent: 0, paid }],
         found: { ...(save.found || {}), [itemId]: 1 },
     };
 }
@@ -254,39 +254,47 @@ export function unequipSlot(save, heroId, slot) {
     return { ...save, equip: { ...save.equip, [heroId]: rest } };
 }
 
-/** Spend spare copies + gold to add a star to an item copy. Returns the new save, or null. */
-export function starUpItem(save, uid) {
+/** Spend gold to raise an item copy one level (max ITEM_MAX_LEVEL). Duplicates are NOT used up. Returns the new save, or null. */
+export function levelUpItem(save, uid) {
     const inst = getInst(save, uid),
         item = inst && ITEM_BY_ID[inst.id];
-    const c = item && itemStarCost(item.rarity, inst.stars);
-    if (!c || save.gold < c.gold) return null;
-    const spare = (save.inv || []).filter(
-        (x) => x.id === inst.id && x.uid !== uid && !equippedBy(save, x.uid),
-    );
-    if (spare.length < c.copies) return null;
-    const eat = new Set(spare.slice(0, c.copies).map((x) => x.uid)); // the lowest-star spare copies go first
+    const cost = item && itemLevelCost(item, inst.lvl);
+    if (!cost || save.gold < cost) return null;
     return {
         ...save,
-        gold: save.gold - c.gold,
-        inv: save.inv
-            .filter((x) => !eat.has(x.uid))
-            .map((x) => (x.uid === uid ? { ...x, stars: x.stars + 1 } : x)),
+        gold: save.gold - cost,
+        inv: save.inv.map((x) =>
+            x.uid === uid
+                ? { ...x, lvl: x.lvl + 1, spent: (x.spent || 0) + cost }
+                : x,
+        ),
     };
 }
-export const spareCopies = (save, inst) =>
-    (save.inv || []).filter(
-        (x) =>
-            x.id === inst.id && x.uid !== inst.uid && !equippedBy(save, x.uid),
-    ).length;
+
+/** What selling a copy gives back: ITEM_SELL_PCT of what it was bought with (gems stay gems) plus the same share of the gold put into its levels.
+ *  A copy that was found (not bought) is worth its base value in gold. */
+export function sellValue(inst) {
+    const item = ITEM_BY_ID[inst.id],
+        out = {
+            gold: Math.round((inst.spent || 0) * CFG.ITEM_SELL_PCT),
+            gems: 0,
+        };
+    if (inst.paid)
+        out[inst.paid.cur] += Math.round(inst.paid.amount * CFG.ITEM_SELL_PCT);
+    else if (item) out.gold += sellPrice(item);
+    return out;
+}
 
 /** Sell an item copy that nobody wears. */
 export function sellItem(save, uid) {
     const inst = getInst(save, uid),
         item = inst && ITEM_BY_ID[inst.id];
     if (!item || equippedBy(save, uid)) return null;
+    const v = sellValue(inst);
     return {
         ...save,
-        gold: save.gold + sellPrice(item),
+        gold: save.gold + v.gold,
+        gems: save.gems + v.gems,
         inv: save.inv.filter((x) => x.uid !== uid),
     };
 }
@@ -300,7 +308,7 @@ export function gearBonus(save, heroId) {
         const inst = getInst(save, uid),
             item = inst && ITEM_BY_ID[inst.id];
         if (!item) continue;
-        for (const [k, v] of Object.entries(itemStats(item, inst.stars)))
+        for (const [k, v] of Object.entries(itemStats(item, inst.lvl)))
             sum[k] += v;
     }
     return {
@@ -340,14 +348,26 @@ export function rollItem(wave, rng = Math.random) {
     const slot = SLOT_IDS[Math.floor(rng() * SLOT_IDS.length)];
     return `${slot}_${TIERS.indexOf(tier)}_${Math.floor(rng() * 5)}`;
 }
-/** The item ids a cleared wave drops (a boss wave always drops ITEM_DROP_BOSS items). */
+/** A random item with the tier odds of ITEM_ODDS (used by boss drops and the shop). */
+export function rollByOdds(rng = Math.random, odds = CFG.ITEM_ODDS) {
+    let r = rng() * TIERS.reduce((a, t) => a + (Number(odds[t]) || 0), 0);
+    let tier = TIERS[0];
+    for (const t of TIERS) {
+        if ((r -= Number(odds[t]) || 0) < 0) {
+            tier = t;
+            break;
+        }
+    }
+    return `${SLOT_IDS[Math.floor(rng() * SLOT_IDS.length)]}_${TIERS.indexOf(tier)}_${Math.floor(rng() * 5)}`;
+}
+/** The item ids a cleared wave drops: a boss wave drops ITEM_DROP_BOSS items with the ITEM_ODDS tiers, a normal wave may drop one (tiers grow with the wave). */
 export function waveDrops(wave, boss, rng = Math.random) {
-    const n = boss
-        ? Math.max(0, Math.floor(CFG.ITEM_DROP_BOSS))
-        : rng() < CFG.ITEM_DROP_WAVE
-          ? 1
-          : 0;
-    return Array.from({ length: n }, () => rollItem(wave, rng));
+    if (boss)
+        return Array.from(
+            { length: Math.max(0, Math.floor(CFG.ITEM_DROP_BOSS)) },
+            () => rollByOdds(rng),
+        );
+    return rng() < CFG.ITEM_DROP_WAVE ? [rollItem(wave, rng)] : [];
 }
 
 /** Repair the equipment part of a loaded save (unknown items, copies worn twice, wrong slot...). */
@@ -357,10 +377,28 @@ export function normalizeGear(s) {
         .map((x) => ({
             uid: x.uid,
             id: x.id,
-            stars: Math.min(
-                ITEM_MAX_STARS,
-                Math.max(1, Math.floor(x.stars) || 1),
+            // saves from the star system: every old star becomes about 7 levels
+            lvl: Math.min(
+                ITEM_MAX_LEVEL,
+                Math.max(
+                    1,
+                    Math.floor(
+                        Number.isFinite(x.lvl)
+                            ? x.lvl
+                            : 1 + ((x.stars || 1) - 1) * 7.5,
+                    ),
+                ),
             ),
+            spent:
+                Number.isFinite(x.spent) && x.spent > 0
+                    ? Math.floor(x.spent)
+                    : 0,
+            paid:
+                x.paid &&
+                (x.paid.cur === "gold" || x.paid.cur === "gems") &&
+                x.paid.amount > 0
+                    ? { cur: x.paid.cur, amount: Math.floor(x.paid.amount) }
+                    : null,
         }));
     const seenUid = new Set(),
         clean = [];

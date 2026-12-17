@@ -713,3 +713,26 @@ button.itc:hover { background: #2e2960; transform: translateY(-2px); }
 .item-toast { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 150; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 14px; background: #231d52; border: 3px solid #000; box-shadow: inset 0 0 0 2px #f6c453, 3px 3px 0 #0008; pointer-events: none; animation: itemPop 2.4s ease-out forwards; font-size: 9px; text-align: center; }
 .item-toast small { font-size: 6px; opacity: .7; letter-spacing: 1px; } .item-toast b { font-weight: normal; } .item-toast em { font-style: normal; font-size: 7px; opacity: .85; }
 @keyframes itemPop { 0% { opacity: 0; transform: translate(-50%, 14px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* =====================  v12: store (summon + item shop)  ===================== */
+.store-tabs { flex: none; width: 100%; max-width: 760px; margin: 0 auto 8px; box-sizing: border-box; }
+.store-tabs .tab { flex: 1; min-width: 0; white-space: nowrap; }
+@media (max-width: 700px) { .store-tabs .tab { font-size: 7px; padding: 8px 2px; border-width: 2px; } }
+.screen.shop { align-items: stretch; gap: 10px; }
+.shop > * { max-width: 900px; width: 100%; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+.shop-bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #15112d; border: 4px solid #000; box-shadow: inset 0 0 0 3px #3a3370; }
+.shop-time { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.shop-time span { font-size: 7px; opacity: .7; letter-spacing: 1px; } .shop-time b { font-size: 22px; font-weight: normal; color: #7fd3ff; text-shadow: 2px 2px 0 #000; }
+.shop-prog { height: 8px; background: #0b0920; border: 2px solid #000; } .shop-prog i { display: block; height: 100%; background: linear-gradient(#7fd3ff, #3d8bff); transition: width .25s linear; }
+.shop-refresh { white-space: nowrap; }
+.shop-pity { text-align: center; font-size: 7px; opacity: .85; } .shop-pity b { font-weight: normal; }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.shop-it { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shop-it .btn { width: 100%; padding: 9px 4px; font-size: 9px; }
+.shop-it.sold .itc { opacity: .35; filter: grayscale(.6); }
+.shop-soldtag { text-align: center; padding: 10px 4px; font-size: 9px; color: #ff6b6b; background: #120f26; border: 3px solid #000; }
+@media (max-width: 700px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .shop-bar { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; } .shop-time b { font-size: 18px; } }
+
+/* =====================  v13: item levels (replace item stars)  ===================== */
+.ic-lv { display: block; font-size: 7px; letter-spacing: 1px; color: #7fd3ff; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
+.ic-lv.max { color: #ffd23f; }

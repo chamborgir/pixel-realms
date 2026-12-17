@@ -11,7 +11,7 @@ export default function DefeatModal({ wave, gems, cost, onRevive, onRestart }) {
             </p>
             <div className="db-btns">
                 <button className="btn gold" disabled={!can} onClick={onRevive}>
-                    REVIVE · {cost} ◆
+                    REVIVE · {cost} G
                     <small>
                         {can
                             ? `20% of your ${gems.toLocaleString()} gems`

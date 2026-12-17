@@ -47,10 +47,10 @@ export function Bag({ save, gear }) {
     const cmp = {
         rarity: (a, b) =>
             ORDER[a.item.rarity] - ORDER[b.item.rarity] ||
-            b.inst.stars - a.inst.stars ||
+            b.inst.lvl - a.inst.lvl ||
             a.item.name.localeCompare(b.item.name),
-        stars: (a, b) =>
-            b.inst.stars - a.inst.stars ||
+        level: (a, b) =>
+            b.inst.lvl - a.inst.lvl ||
             ORDER[a.item.rarity] - ORDER[b.item.rarity],
         slot: (a, b) =>
             SLOTS.findIndex((s) => s.id === a.item.slot) -

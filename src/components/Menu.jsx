@@ -3,7 +3,7 @@ import { useState } from "react";
 const NAV = [
     { id: "battle", label: "BATTLE", icon: "⚔" },
     { id: "heroes", label: "HEROES", icon: "☺" },
-    { id: "summon", label: "SUMMON", icon: "✦" },
+    { id: "summon", label: "STORE", icon: "✦" },
     { id: "leaders", label: "RANKING", icon: "♛" },
     { id: "settings", label: "SETTINGS", icon: "⚙" },
     { id: "home", label: "HOME", icon: "⌂" },

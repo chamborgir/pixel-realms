@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Battle from "./components/Battle.jsx";
 const Heroes = lazy(() => import("./components/Heroes.jsx"));
-const Summon = lazy(() => import("./components/Summon.jsx"));
+const Store = lazy(() => import("./components/Store.jsx"));
 const Profile = lazy(() => import("./components/Profile.jsx"));
 const Settings = lazy(() => import("./components/Settings.jsx"));
 import { TopBar, Controls, HeroCards, xpNeeded } from "./components/Hud.jsx";
@@ -37,10 +37,16 @@ import {
 } from "./game/economy.js";
 import { rebirth, rebirthMult } from "./game/rebirth.js";
 import {
+    refreshShop,
+    buyShopItem,
+    normalizeShop,
+    needsRefresh,
+} from "./game/shop.js";
+import {
     addItem,
     equipItem,
     unequipSlot,
-    starUpItem,
+    levelUpItem,
     sellItem,
     gearedOwned,
     normalizeGear,
@@ -74,6 +80,7 @@ const NEW_SAVE = {
     equip: {},
     found: {},
     uidN: 1,
+    shop: null,
     team: [null, null, null, null],
     settings: {
         speed: 1,
@@ -198,6 +205,7 @@ function normalize(raw) {
         });
     if (!team.some(Boolean)) team[0] = Object.keys(s.owned)[0] || null;
     s.team = team;
+    s.shop = normalizeShop(s.shop);
     return normalizeGear(s);
 }
 
@@ -363,7 +371,7 @@ export default function App() {
                     id: ++uid.current,
                     x: e.x - 3,
                     y: e.y - 34,
-                    text: `+${e.gold}●`,
+                    text: `+${e.gold}C`,
                     color: "#ffd23f",
                     born: now,
                 });
@@ -371,7 +379,7 @@ export default function App() {
                     id: ++uid.current,
                     x: e.x + 4,
                     y: e.y - 30,
-                    text: `+${e.gems}◆`,
+                    text: `+${e.gems}G`,
                     color: "#7fd3ff",
                     born: now,
                 });
@@ -445,13 +453,17 @@ export default function App() {
         let raf,
             last = performance.now();
         const loop = (t) => {
+            raf = requestAnimationFrame(loop); // schedule the next frame FIRST, so one error can never stop the game loop (a frozen battle)
             const dt = Math.min(100, t - last);
             last = t;
-            if (!pausedRef.current)
-                step(battleRef.current, dt * speedRef.current);
-            handleEvents(drainEvents(battleRef.current));
+            try {
+                if (!pausedRef.current)
+                    step(battleRef.current, dt * speedRef.current);
+                handleEvents(drainEvents(battleRef.current));
+            } catch (err) {
+                console.error("battle loop error:", err);
+            }
             setFrame((f) => f + 1);
-            raf = requestAnimationFrame(loop);
         };
         raf = requestAnimationFrame(loop);
         return () => cancelAnimationFrame(raf);
@@ -515,11 +527,24 @@ export default function App() {
         setSave((s) => unequipSlot(s, heroId, slot) || s);
     const doItemStar = (uid) =>
         setSave((s) => {
-            const r = starUpItem(s, uid);
+            const r = levelUpItem(s, uid);
             if (r) audio.sfx("upgrade");
             return r || s;
         });
     const doSell = (uid) => setSave((s) => sellItem(s, uid) || s);
+    // item shop: a new stock when the timer runs out (free) or on request (costs a share of the gems)
+    const doShopRefresh = (manual) =>
+        setSave((s) => {
+            const now = Date.now();
+            if (!manual && !needsRefresh(s, now)) return s; // already refreshed (the timer effect can fire twice)
+            return refreshShop(s, now, manual) || s;
+        });
+    const doShopBuy = (idx) =>
+        setSave((s) => {
+            const r = buyShopItem(s, idx);
+            if (r) audio.sfx("chest");
+            return r || s;
+        });
     const doStarUp = (id) =>
         setSave((s) => {
             const r = starUp(s, id);
@@ -823,7 +848,13 @@ export default function App() {
                     />
                 )}
                 {menu === "summon" && (
-                    <Summon save={save} onSummon={doSummon} onClose={close} />
+                    <Store
+                        save={save}
+                        onSummon={doSummon}
+                        onRefresh={doShopRefresh}
+                        onBuy={doShopBuy}
+                        onClose={close}
+                    />
                 )}
                 {menu === "profile" && (
                     <Profile

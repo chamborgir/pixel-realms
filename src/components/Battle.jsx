@@ -286,7 +286,7 @@ export default function Battle({
                     className={`chest-toast ${chest.gems >= 100 ? "jackpot" : ""}`}
                 >
                     <span>🎁 {chest.boss ? "BOSS CHEST" : "BONUS CHEST"}</span>
-                    <b>+{chest.gems} ◆</b>
+                    <b>+{chest.gems} G</b>
                 </div>
             )}
 

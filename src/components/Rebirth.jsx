@@ -45,12 +45,12 @@ export default function Rebirth({
                 </div>
                 <div className="rb-bonus">
                     <div className="rb-chip gold">
-                        <i>●</i>
+                        <i>C</i>
                         <b>{x(st.now.gold)}</b>
                         <span>GOLD</span>
                     </div>
                     <div className="rb-chip gem">
-                        <i>◆</i>
+                        <i>G</i>
                         <b>{x(st.now.gems)}</b>
                         <span>GEMS</span>
                     </div>
@@ -86,8 +86,8 @@ export default function Rebirth({
                     </p>
                     <div className="rb-after">
                         <span>AFTER THIS REBIRTH</span>
-                        <b>● {x(st.next.gold)}</b>
-                        <b>◆ {x(st.next.gems)}</b>
+                        <b>C {x(st.next.gold)}</b>
+                        <b>G {x(st.next.gems)}</b>
                         <b>★ {x(st.next.xp)}</b>
                     </div>
                     <button
@@ -135,7 +135,7 @@ export default function Rebirth({
                                     <b>REBIRTH {n + 1}</b>
                                     <span>POWER {fmt(powerNeeded(n))}</span>
                                     <small>
-                                        ● {x(m.gold)} · ◆ {x(m.gems)} · ★{" "}
+                                        C {x(m.gold)} · G {x(m.gems)} · ★{" "}
                                         {x(m.xp)}
                                     </small>
                                 </div>
@@ -164,8 +164,8 @@ export default function Rebirth({
                             stars, cards, gems and your team stay.
                         </p>
                         <p className="rb-gain">
-                            You get <b>● {x(st.next.gold)}</b>{" "}
-                            <b>◆ {x(st.next.gems)}</b> <b>★ {x(st.next.xp)}</b>{" "}
+                            You get <b>C {x(st.next.gold)}</b>{" "}
+                            <b>G {x(st.next.gems)}</b> <b>★ {x(st.next.xp)}</b>{" "}
                             forever.
                         </p>
                         <div className="rb-btns">

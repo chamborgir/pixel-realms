@@ -282,7 +282,7 @@ function HeroModal({
                                         cardsOk ? "" : `Needs ${sc.cards} cards`
                                     }
                                 >
-                                    ★ STAR UP ● {fmt(sc.gold)}
+                                    ★ STAR UP C {fmt(sc.gold)}
                                 </button>
                             )}
                             <button
@@ -292,7 +292,7 @@ function HeroModal({
                             >
                                 {maxed
                                     ? "MAX LEVEL"
-                                    : `LEVEL UP ● ${fmt(cost)}`}
+                                    : `LEVEL UP C ${fmt(cost)}`}
                             </button>
                         </div>
                     </div>
@@ -601,7 +601,7 @@ export default function Heroes({
         <>
             <div className="screen-head">
                 <h2 style={{ flex: 1 }}>HEROES</h2>
-                <span className="coin">● {fmt(save.gold)}</span>
+                <span className="coin">C {fmt(save.gold)}</span>
                 <button className="btn purple" onClick={onClose}>
                     CLOSE
                 </button>

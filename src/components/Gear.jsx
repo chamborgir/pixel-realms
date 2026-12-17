@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { RARITY, heroById } from "../game/data.js";
 import { itemIcon } from "../game/itemIcons.js";
 import {
@@ -6,14 +7,13 @@ import {
     STAT_ORDER,
     itemById,
     itemStats,
-    itemStarCost,
-    spareCopies,
+    itemLevelCost,
+    sellValue,
     equippedBy,
     equippedUid,
     getInst,
     gearBonus,
-    sellPrice,
-    ITEM_MAX_STARS,
+    ITEM_MAX_LEVEL,
 } from "../game/items.js";
 
 const color = (it) =>
@@ -32,12 +32,17 @@ export function Icon({ item, size = 44 }) {
         />
     );
 }
-export const ItemStars = ({ n }) => (
-    <span className="stars ic-stars">
-        {"★".repeat(n)}
-        <span>{"★".repeat(ITEM_MAX_STARS - n)}</span>
+export const ItemLv = ({ n }) => (
+    <span className={`ic-lv ${n >= ITEM_MAX_LEVEL ? "max" : ""}`}>
+        LV {n}
+        {n >= ITEM_MAX_LEVEL ? " MAX" : ""}
     </span>
 );
+// what selling a copy gives back, as text: "C 1,200 + G 300"
+const sellText = (v) =>
+    [v.gold > 0 && `C ${fmt(v.gold)}`, v.gems > 0 && `G ${fmt(v.gems)}`]
+        .filter(Boolean)
+        .join(" + ") || "C 0";
 export function StatLines({ stats }) {
     return (
         <div className="ic-stats">
@@ -62,7 +67,7 @@ export function ItemCard({ item, inst, wornBy, count, onClick, locked }) {
                 <div className="itc-n">???</div>
             </div>
         );
-    const stars = inst ? inst.stars : 1;
+    const lvl = inst ? inst.lvl : 1;
     return (
         <button
             className={`itc ${wornBy ? "worn" : ""} ${RARITY[item.rarity].glow ? "glowing" : ""}`}
@@ -80,23 +85,23 @@ export function ItemCard({ item, inst, wornBy, count, onClick, locked }) {
                 {count > 1 && <span className="cnt">x{count}</span>}
             </div>
             <div className="itc-n">{item.name}</div>
-            {inst ? <ItemStars n={stars} /> : null}
-            <StatLines stats={itemStats(item, stars)} />
+            {inst ? <ItemLv n={lvl} /> : null}
+            <StatLines stats={itemStats(item, lvl)} />
         </button>
     );
 }
 
-// details of one item: its stats, who wears it, star up (spare copies + gold) and sell
+// details of one item: its stats, who wears it, level up (gold) and sell (half of what it cost)
 export function ItemModal({ save, uid, itemId, onClose, gear }) {
+    const [ask, setAsk] = useState(false); // selling needs a second tap
     const inst = uid ? getInst(save, uid) : null;
     const item = itemById(inst ? inst.id : itemId);
     if (!item) return null;
-    const stars = inst ? inst.stars : 1;
+    const lvl = inst ? inst.lvl : 1;
     const by = inst ? equippedBy(save, inst.uid) : null;
-    const sc = inst && itemStarCost(item.rarity, inst.stars);
-    const spare = inst ? spareCopies(save, inst) : 0;
-    const ok = !!sc && spare >= sc.copies && save.gold >= sc.gold;
+    const cost = inst ? itemLevelCost(item, inst.lvl) : null;
     const owned = (save.inv || []).filter((x) => x.id === item.id).length;
+    const val = inst ? sellValue(inst) : null;
     return (
         <div className="modal item-modal" onClick={onClose}>
             <div
@@ -117,12 +122,19 @@ export function ItemModal({ save, uid, itemId, onClose, gear }) {
                     {SLOTS.find((s) => s.id === item.slot).type.toUpperCase()}
                     {inst ? "" : ` · OWNED ${owned}`}
                 </div>
-                <ItemStars n={stars} />
+                {inst && <ItemLv n={lvl} />}
                 <div className="im-stats">
                     {STAT_ORDER.filter((k) => item.stats[k]).map((k) => (
                         <div key={k} className="srow">
                             <span>{STATS[k]}</span>
-                            <b>+{itemStats(item, stars)[k]}%</b>
+                            <b>
+                                +{itemStats(item, lvl)[k]}%
+                                {cost && (
+                                    <small>
+                                        → +{itemStats(item, lvl + 1)[k]}%
+                                    </small>
+                                )}
+                            </b>
                         </div>
                     ))}
                 </div>
@@ -138,42 +150,32 @@ export function ItemModal({ save, uid, itemId, onClose, gear }) {
                         ) : (
                             "NOT WORN"
                         )}
+                        {owned > 1 && ` · YOU OWN ${owned} COPIES`}
                     </div>
                 )}
-                {inst && sc && (
-                    <div
-                        className={`cbar tall ${spare >= sc.copies ? "ready" : ""}`}
-                    >
+                {inst && (
+                    <div className={`cbar tall ${cost ? "" : "ready"}`}>
                         <div
                             style={{
-                                width: `${Math.min(100, (spare / sc.copies) * 100)}%`,
+                                width: `${(lvl / ITEM_MAX_LEVEL) * 100}%`,
                             }}
                         />
                         <span>
-                            SPARE COPIES {spare}/{sc.copies}
+                            {cost
+                                ? `LEVEL ${lvl}/${ITEM_MAX_LEVEL}`
+                                : "MAX LEVEL"}
                         </span>
-                    </div>
-                )}
-                {inst && !sc && (
-                    <div className="cbar tall ready">
-                        <div style={{ width: "100%" }} />
-                        <span>MAX STARS</span>
                     </div>
                 )}
                 {inst && gear && (
                     <div className="hbtns">
-                        {sc && (
+                        {cost && (
                             <button
                                 className="btn gold"
-                                disabled={!ok}
+                                disabled={save.gold < cost}
                                 onClick={() => gear.star(inst.uid)}
-                                title={
-                                    spare >= sc.copies
-                                        ? ""
-                                        : `Needs ${sc.copies} spare copies of this item`
-                                }
                             >
-                                ★ STAR UP ● {fmt(sc.gold)}
+                                LEVEL UP C {fmt(cost)}
                             </button>
                         )}
                         {by && (
@@ -184,15 +186,23 @@ export function ItemModal({ save, uid, itemId, onClose, gear }) {
                                 UNEQUIP
                             </button>
                         )}
-                        {!by && (
+                        {!by && !ask && (
                             <button
                                 className="btn gray"
+                                onClick={() => setAsk(true)}
+                            >
+                                SELL {sellText(val)}
+                            </button>
+                        )}
+                        {!by && ask && (
+                            <button
+                                className="btn red"
                                 onClick={() => {
                                     gear.sell(inst.uid);
                                     onClose();
                                 }}
                             >
-                                SELL ● {fmt(sellPrice(item))}
+                                CONFIRM SELL {sellText(val)}
                             </button>
                         )}
                     </div>
@@ -227,7 +237,7 @@ export function GearPanel({ save, heroId, onSlot }) {
                                 <>
                                     <Icon item={item} size={40} />
                                     <b>{item.name}</b>
-                                    <ItemStars n={inst.stars} />
+                                    <ItemLv n={inst.lvl} />
                                 </>
                             ) : (
                                 <>
@@ -256,7 +266,7 @@ export function ItemPicker({ save, heroId, slot, onPick, onUnequip, onClose }) {
         .sort(
             (a, b) =>
                 RARITY[b.item.rarity].mult - RARITY[a.item.rarity].mult ||
-                b.inst.stars - a.inst.stars ||
+                b.inst.lvl - a.inst.lvl ||
                 a.item.name.localeCompare(b.item.name),
         );
     return (
@@ -297,10 +307,8 @@ export function ItemPicker({ save, heroId, slot, onPick, onUnequip, onClose }) {
                                     <em className="pill">{item.rarity}</em>
                                 </div>
                                 <div className="itc-n">{item.name}</div>
-                                <ItemStars n={inst.stars} />
-                                <StatLines
-                                    stats={itemStats(item, inst.stars)}
-                                />
+                                <ItemLv n={inst.lvl} />
+                                <StatLines stats={itemStats(item, inst.lvl)} />
                                 <em className="pk-tag">
                                     {inst.uid === cur
                                         ? "WORN"
