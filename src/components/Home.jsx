@@ -25,9 +25,7 @@ export default function Home({
                 alt=""
             />
             <div className="home-shade" />
-            <button className="btn gray home-mute" onClick={onMute}>
-                {muted ? "♪ OFF" : "♪ ON"}
-            </button>
+
             <div className="home-sparks">
                 <i />
                 <i />

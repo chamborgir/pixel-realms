@@ -7,7 +7,6 @@ import { CFG } from "./config.js";
 // slots = the odds of every normal pull, guarantee = the odds of the guaranteed pull (weights, they need not add up to 100).
 // Each banner counts its own pulls: every 10th pull is the guaranteed pull and draws from the guarantee table only,
 // the other nine draw from slots. So a x10 from a fresh counter holds exactly one guaranteed pull, its last hero.
-// Costs and odds come from the .env file (see config.js).
 export const BANNERS = {
     normal: {
         name: "NORMAL",
@@ -55,23 +54,47 @@ export const COST = BANNERS.normal.cost; // normal banner (kept for older code)
 export const PITY_SSR = CFG.PITY_SSR,
     PITY_SSSR = CFG.PITY_SSSR;
 export const PITY_MAX = PITY_SSR;
-export const MAX_STARS = CFG.MAX_STARS;
+// star upgrades: STAR_CARDS / STAR_GOLD hold one entry per upgrade (1>2 stars, 2>3, ...). Max stars = entries + 1.
+const list = (v, d) =>
+    Array.isArray(v) &&
+    v.length &&
+    v.every((x) => Number.isFinite(Number(x)) && Number(x) >= 0)
+        ? v.map(Number)
+        : d;
+export const STAR_CARDS = list(CFG.STAR_CARDS, [3, 5, 10, 15, 20]);
+export const STAR_GOLD = list(CFG.STAR_GOLD, [500, 2000, 8000, 30000, 100000]);
+export const MAX_STARS = STAR_CARDS.length + 1;
 export const MAX_LEVEL = CFG.MAX_LEVEL;
-export const CARDS_PER_STAR = CFG.CARDS_PER_STAR; // duplicates needed for +1 star
+const TIER_COST = (rarity) =>
+    1 + (RARITY[rarity].mult - 1) * CFG.STAR_GOLD_TIER; // C = 1x ... SSSR+ = 7x of the gold list
+/** What the next star of a hero costs: { cards, gold }, or null when it already has the most stars. */
+export function starCost(rarity, stars) {
+    if (stars >= MAX_STARS) return null;
+    const i = Math.max(0, stars - 1);
+    return {
+        cards: STAR_CARDS[i],
+        gold: Math.round(
+            (STAR_GOLD[Math.min(i, STAR_GOLD.length - 1)] || 0) *
+                TIER_COST(rarity),
+        ),
+    };
+}
 const DUP_GOLD = Object.fromEntries(
     TIERS.map((t) => [t, Math.round(RARITY[t].dup * CFG.DUP_GOLD_MULT)]),
 ); // duplicate of a 5-star hero turns into gold
 
-/** Spend CARDS_PER_STAR duplicate cards to raise a hero's star level. Returns the new save, or null. */
+/** Spend duplicate cards AND gold to raise a hero's star level. Returns the new save, or null. */
 export function starUp(save, id) {
-    const h = save.owned[id];
-    if (!h || h.stars >= MAX_STARS || (h.cards || 0) < CARDS_PER_STAR)
-        return null;
+    const h = save.owned[id],
+        hero = HEROES.find((x) => x.id === id);
+    const c = h && hero && starCost(hero.rarity, h.stars);
+    if (!c || (h.cards || 0) < c.cards || save.gold < c.gold) return null;
     return {
         ...save,
+        gold: save.gold - c.gold,
         owned: {
             ...save.owned,
-            [id]: { ...h, stars: h.stars + 1, cards: h.cards - CARDS_PER_STAR },
+            [id]: { ...h, stars: h.stars + 1, cards: h.cards - c.cards },
         },
     };
 }
@@ -126,7 +149,6 @@ function rollRarity(banner, gp, pity, pity2, rng) {
 /**
  * Pull `count` (1 or 10) heroes from a banner ('normal' | 'super' | 'ultra'). Returns { results, save } or null if the
  * player can't afford it. Every 10th pull of a banner is its one guaranteed pull.
- * free = true spends the starter gift (save.freePulls) instead of gems, NORMAL banner only.
  */
 export function summon(
     save,
@@ -170,6 +192,7 @@ export function summon(
             kind = "gold";
             gold += DUP_GOLD[rarity];
         } // already 5 stars -> gold instead
+        const nx = starCost(rarity, owned[hero.id].stars);
         results.push({
             id: hero.id,
             rarity,
@@ -177,6 +200,7 @@ export function summon(
             free,
             kind,
             cards: owned[hero.id].cards || 0,
+            need: nx ? nx.cards : 0,
             gold: kind === "gold" ? DUP_GOLD[rarity] : 0,
         });
     }

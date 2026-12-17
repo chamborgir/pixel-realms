@@ -14,6 +14,11 @@ export function TopBar({ save, wave, onProfile }) {
         <div className="topbar">
             <button className="panel lvl" onClick={onProfile}>
                 <span className="tag">LV</span>
+                {save.rebirth > 0 && (
+                    <span className="rb-tag" title="Rebirths">
+                        ↻{save.rebirth}
+                    </span>
+                )}
                 <b>{save.level}</b>
                 <div className="bar xp">
                     <div style={{ width: `${(save.xp / need) * 100}%` }} />
@@ -82,23 +87,6 @@ export function Controls({
             <button title="Target mode" onClick={onTarget}>
                 {target === "random" ? "RANDOM" : "FOCUS"}
             </button>
-            <button
-                className={muted ? "" : "on"}
-                title="Sound"
-                onClick={onMute}
-            >
-                {muted ? "♪ OFF" : "♪ ON"}
-            </button>
-            {fs && fs.supported && (
-                <button
-                    className={`fs ${fs.on ? "on" : ""}`}
-                    title={fs.on ? "Exit full screen" : "Full screen"}
-                    aria-label="Full screen"
-                    onClick={fs.toggle}
-                >
-                    {fs.on ? "⤡" : "⤢"}
-                </button>
-            )}
         </div>
     );
 }

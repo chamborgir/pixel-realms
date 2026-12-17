@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { HEROES, FACTIONS, RARITY, TIERS, heroById } from "../game/data.js";
 import { heroStats, skillList } from "../game/engine.js";
 import { heroSprite } from "../game/sprites.js";
@@ -8,8 +8,11 @@ import {
     heroPower,
     MAX_LEVEL,
     MAX_STARS,
-    CARDS_PER_STAR,
+    starCost,
 } from "../game/economy.js";
+import { gearedOwned, gearBonus } from "../game/items.js";
+import { GearPanel, ItemPicker } from "./Gear.jsx";
+import { Bag, ItemIndex } from "./Items.jsx";
 
 const ORDER = Object.fromEntries([...TIERS].reverse().map((t, i) => [t, i])); // best tier first
 const FKEYS = Object.keys(FACTIONS);
@@ -73,7 +76,9 @@ const Stars = ({ n }) => (
 // Full details live here, opened by clicking a hero card.
 function HeroModal({
     hero: h,
-    prog,
+    prog: rawProg,
+    save,
+    gear,
     gold,
     inTeam,
     teamCount,
@@ -83,13 +88,19 @@ function HeroModal({
     onStarUp,
     onClose,
 }) {
+    const gb = gearBonus(save, h.id);
+    const prog = { ...rawProg, gear: gb }; // stats and power include the equipment
     const cur = heroStats(h.id, prog);
     const nxt = heroStats(h.id, { ...prog, lvl: prog.lvl + 1 });
+    const [view, setView] = useState("stats"); // stats | gear
+    const [slot, setSlot] = useState(null); // equipment slot whose item list is open
     const cost = levelCost(prog.lvl);
     const maxed = prog.lvl >= MAX_LEVEL;
     const maxStars = prog.stars >= MAX_STARS;
     const cards = prog.cards || 0;
-    const starReady = !maxStars && cards >= CARDS_PER_STAR;
+    const sc = starCost(h.rarity, prog.stars); // { cards, gold } of the next star, null at max stars
+    const cardsOk = !!sc && cards >= sc.cards;
+    const starReady = cardsOk && gold >= sc.gold;
     const [frame, setFrame] = useState(0); // idle animation: alternate the two idle poses
     const [fx, setFx] = useState(null); // { kind, n }: reward effect to play (n changes every time so it replays)
     const doLevel = () => {
@@ -147,55 +158,91 @@ function HeroModal({
                         key={`r${fx?.n}`}
                         className={`hm-right ${fx ? `flash-${fx.kind}` : ""}`}
                     >
-                        <div className="srow">
-                            <span>LEVEL</span>
-                            <b>{prog.lvl}</b>
+                        <div className="hm-tabs">
+                            <button
+                                className={view === "stats" ? "on" : ""}
+                                onClick={() => setView("stats")}
+                            >
+                                STATS
+                            </button>
+                            <button
+                                className={view === "gear" ? "on" : ""}
+                                onClick={() => setView("gear")}
+                            >
+                                GEAR
+                            </button>
                         </div>
-                        <div className="srow">
-                            <span>HP</span>
-                            <b>
-                                {fmt(cur.hp)}
-                                {!maxed && <small>→ {fmt(nxt.hp)}</small>}
-                            </b>
-                        </div>
-                        <div className="srow">
-                            <span>ATK</span>
-                            <b>
-                                {fmt(cur.atk)}
-                                {!maxed && <small>→ {fmt(nxt.atk)}</small>}
-                            </b>
-                        </div>
-                        <div className="srow">
-                            <span>ATTACKS EVERY</span>
-                            <b>{(h.spd / 1000).toFixed(1)}s</b>
-                        </div>
-                        <div className="srow">
-                            <span>POWER</span>
-                            <b>{fmt(heroPower(h.id, prog))}</b>
-                        </div>
-                        {skillList(h).map(({ slot, def, max }) => (
-                            <div key={slot} className="ultbox">
-                                <small>
-                                    {SKILL_TITLE[slot]} · {max} ENERGY
-                                </small>
-                                <br />
-                                <b>{def.name}</b>
-                                <br />
-                                {ULT_TEXT[def.type](def.mult, def)}
-                            </div>
-                        ))}
-                        <div
-                            className={`cbar tall ${starReady ? "ready" : ""}`}
-                        >
+                        {view === "gear" && (
+                            <GearPanel
+                                save={save}
+                                heroId={h.id}
+                                onSlot={setSlot}
+                            />
+                        )}
+                        {view === "stats" && (
+                            <>
+                                <div className="srow">
+                                    <span>LEVEL</span>
+                                    <b>{prog.lvl}</b>
+                                </div>
+                                <div className="srow">
+                                    <span>HP</span>
+                                    <b>
+                                        {fmt(cur.hp)}
+                                        {!maxed && (
+                                            <small>→ {fmt(nxt.hp)}</small>
+                                        )}
+                                    </b>
+                                </div>
+                                <div className="srow">
+                                    <span>ATK</span>
+                                    <b>
+                                        {fmt(cur.atk)}
+                                        {!maxed && (
+                                            <small>→ {fmt(nxt.atk)}</small>
+                                        )}
+                                    </b>
+                                </div>
+                                <div className="srow">
+                                    <span>ATTACKS EVERY</span>
+                                    <b>{(h.spd / 1000).toFixed(1)}s</b>
+                                </div>
+                                <div className="srow">
+                                    <span>POWER</span>
+                                    <b>{fmt(heroPower(h.id, prog))}</b>
+                                </div>
+                                {(gb.crit > 0 || gb.def > 0) && (
+                                    <div className="srow">
+                                        <span>CRIT / DEF</span>
+                                        <b>
+                                            {Math.round(cur.crit * 100)}% /{" "}
+                                            {Math.round(cur.def * 100)}%
+                                        </b>
+                                    </div>
+                                )}
+                                {skillList(h).map(({ slot, def, max }) => (
+                                    <div key={slot} className="ultbox">
+                                        <small>
+                                            {SKILL_TITLE[slot]} · {max} ENERGY
+                                        </small>
+                                        <br />
+                                        <b>{def.name}</b>
+                                        <br />
+                                        {ULT_TEXT[def.type](def.mult, def)}
+                                    </div>
+                                ))}
+                            </>
+                        )}
+                        <div className={`cbar tall ${cardsOk ? "ready" : ""}`}>
                             <div
                                 style={{
-                                    width: `${maxStars ? 100 : Math.min(100, (cards / CARDS_PER_STAR) * 100)}%`,
+                                    width: `${maxStars ? 100 : Math.min(100, (cards / sc.cards) * 100)}%`,
                                 }}
                             />
                             <span>
                                 {maxStars
                                     ? "MAX STARS"
-                                    : `CARDS ${cards}/${CARDS_PER_STAR}`}
+                                    : `CARDS ${cards}/${sc.cards}`}
                             </span>
                         </div>
                         <div className="hbtns">
@@ -231,8 +278,11 @@ function HeroModal({
                                     className="btn gold"
                                     disabled={!starReady}
                                     onClick={doStar}
+                                    title={
+                                        cardsOk ? "" : `Needs ${sc.cards} cards`
+                                    }
                                 >
-                                    ★ STAR UP
+                                    ★ STAR UP ● {fmt(sc.gold)}
                                 </button>
                             )}
                             <button
@@ -248,6 +298,16 @@ function HeroModal({
                     </div>
                 </div>
             </div>
+            {slot && (
+                <ItemPicker
+                    save={save}
+                    heroId={h.id}
+                    slot={slot}
+                    onPick={(uid) => gear.equip(h.id, uid)}
+                    onUnequip={() => gear.unequip(h.id, slot)}
+                    onClose={() => setSlot(null)}
+                />
+            )}
         </div>
     );
 }
@@ -316,9 +376,14 @@ export default function Heroes({
     onLevel,
     onSetTeam,
     onStarUp,
+    gear,
     onClose,
 }) {
-    const [tab, setTab] = useState("mine"); // mine | index
+    const [tab, setTab] = useState("mine"); // mine | bag | index | items
+    const geared = useMemo(
+        () => gearedOwned(save),
+        [save.owned, save.inv, save.equip],
+    );
     const [sort, setSort] = useState("rarity");
     const [sel, setSel] = useState(null); // hero id whose details are open
     const [q, setQ] = useState(""); // name search (only matches heroes you own: undiscovered ones stay hidden)
@@ -412,7 +477,7 @@ export default function Heroes({
         setSwap(null);
     };
     const teamCount = save.team.filter(Boolean).length;
-    const power = (h) => heroPower(h.id, save.owned[h.id]);
+    const power = (h) => heroPower(h.id, geared[h.id]);
     const eff = tab === "index" && sort === "power" ? "rarity" : sort; // power sort only makes sense for owned heroes
     const sorter = eff === "power" ? (a, b) => power(b) - power(a) : CMP[eff];
     const owned = HEROES.filter((h) => save.owned[h.id]).sort(sorter);
@@ -454,8 +519,9 @@ export default function Heroes({
             );
         }
         const inTeam = save.team.includes(h.id);
+        const sc = starCost(h.rarity, prog.stars);
         const ready =
-            prog.stars < MAX_STARS && (prog.cards || 0) >= CARDS_PER_STAR;
+            !!sc && (prog.cards || 0) >= sc.cards && save.gold >= sc.gold;
         return (
             <div
                 key={h.id}
@@ -531,29 +597,49 @@ export default function Heroes({
             </section>
         ));
 
-    return (
-        <div className={`screen ${selHero ? "locked" : ""}`}>
+    const head = (
+        <>
             <div className="screen-head">
-                <h2 style={{ flex: "none" }}>HEROES</h2>
-                <div className="tabs">
-                    <button
-                        className={`tab ${tab === "mine" ? "on" : ""}`}
-                        onClick={() => setTab("mine")}
-                    >
-                        MY HEROES
-                    </button>
-                    <button
-                        className={`tab ${tab === "index" ? "on" : ""}`}
-                        onClick={() => setTab("index")}
-                    >
-                        INDEX
-                    </button>
-                </div>
+                <h2 style={{ flex: 1 }}>HEROES</h2>
                 <span className="coin">● {fmt(save.gold)}</span>
                 <button className="btn purple" onClick={onClose}>
                     CLOSE
                 </button>
             </div>
+            <div className="tabs htabs">
+                {[
+                    ["mine", "MY HEROES"],
+                    ["bag", "BAG"],
+                    ["index", "HERO INDEX"],
+                    ["items", "ITEM INDEX"],
+                ].map(([k, label]) => (
+                    <button
+                        key={k}
+                        className={`tab ${tab === k ? "on" : ""}`}
+                        onClick={() => setTab(k)}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+    if (tab === "bag" || tab === "items") {
+        return (
+            <div className="screen">
+                {head}
+                {tab === "bag" ? (
+                    <Bag save={save} gear={gear} />
+                ) : (
+                    <ItemIndex save={save} />
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className={`screen ${selHero ? "locked" : ""}`}>
+            {head}
 
             {tab === "mine" && teamLocked && (
                 <div className="tlock">
@@ -848,6 +934,8 @@ export default function Heroes({
                 <HeroModal
                     hero={selHero}
                     prog={save.owned[sel]}
+                    save={save}
+                    gear={gear}
                     gold={save.gold}
                     inTeam={save.team.includes(sel)}
                     teamCount={teamCount}

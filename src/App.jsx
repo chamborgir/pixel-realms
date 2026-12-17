@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Battle from "./components/Battle.jsx";
-import { useFullscreen } from "./lib/fullscreen.js";
 const Heroes = lazy(() => import("./components/Heroes.jsx"));
 const Summon = lazy(() => import("./components/Summon.jsx"));
 const Profile = lazy(() => import("./components/Profile.jsx"));
 const Settings = lazy(() => import("./components/Settings.jsx"));
 import { TopBar, Controls, HeroCards, xpNeeded } from "./components/Hud.jsx";
 import Menu from "./components/Menu.jsx";
+import { useFullscreen } from "./lib/fullscreen.js";
 const Leaderboard = lazy(() => import("./components/Leaderboard.jsx"));
 import {
     createBattle,
@@ -21,7 +21,7 @@ import {
     AUTO_MODES,
     MAX_TEAM,
 } from "./game/engine.js";
-import { heroById, TIERS, worldOf } from "./game/data.js";
+import { heroById, TIERS, RARITY, worldOf } from "./game/data.js";
 import DefeatModal from "./components/DefeatModal.jsx";
 import Home from "./components/Home.jsx";
 import { CFG } from "./game/config.js";
@@ -35,6 +35,18 @@ import {
     MAX_LEVEL,
     FREE_PULLS,
 } from "./game/economy.js";
+import { rebirth, rebirthMult } from "./game/rebirth.js";
+import {
+    addItem,
+    equipItem,
+    unequipSlot,
+    starUpItem,
+    sellItem,
+    gearedOwned,
+    normalizeGear,
+    waveDrops,
+    itemById,
+} from "./game/items.js";
 
 const SAVE_KEY = "pixel-realms-save";
 
@@ -44,6 +56,7 @@ const SAVE_KEY = "pixel-realms-save";
 const NEW_SAVE = {
     version: 4,
     name: "Adventurer",
+    rebirth: 0,
     level: 1,
     xp: 0,
     gold: CFG.START_GOLD,
@@ -57,6 +70,10 @@ const NEW_SAVE = {
     freePulls: FREE_PULLS,
     stats: { kills: 0, bosses: 0 },
     owned: {},
+    inv: [],
+    equip: {},
+    found: {},
+    uidN: 1,
     team: [null, null, null, null],
     settings: {
         speed: 1,
@@ -97,6 +114,34 @@ function LazyLoader() {
     );
 }
 
+// small pop-up when a cleared wave drops items (stays 2.4s, newer drops replace it)
+function ItemToast({ drop, k }) {
+    const [show, setShow] = useState(false);
+    useEffect(() => {
+        if (!k) return;
+        setShow(true);
+        const t = setTimeout(() => setShow(false), 2400);
+        return () => clearTimeout(t);
+    }, [k]);
+    if (!show || !drop) return null;
+    return (
+        <div className="item-toast">
+            <small>ITEM FOUND</small>
+            {drop.items.slice(0, 3).map((id, i) => {
+                const it = itemById(id);
+                return (
+                    <b key={i} style={{ color: RARITY[it.rarity].color }}>
+                        {it.name} <em>{it.rarity}</em>
+                    </b>
+                );
+            })}
+            {drop.items.length > 3 && (
+                <small>+{drop.items.length - 3} more</small>
+            )}
+        </div>
+    );
+}
+
 function normalize(raw) {
     const s = { ...NEW_SAVE, ...raw };
     if (raw && raw.freePulls === undefined) s.freePulls = 0; // players from before the free pulls existed do not get them
@@ -110,6 +155,7 @@ function normalize(raw) {
         "freePulls",
     ])
         s[k] = Math.floor(n(s[k], k === "gems" ? 0 : NEW_SAVE[k]));
+    s.rebirth = Math.floor(n(s.rebirth, 0));
     for (const k of ["level", "wave", "bestWave"])
         s[k] = Math.max(1, Math.floor(n(s[k], 1)));
     s.name =
@@ -152,7 +198,7 @@ function normalize(raw) {
         });
     if (!team.some(Boolean)) team[0] = Object.keys(s.owned)[0] || null;
     s.team = team;
-    return s;
+    return normalizeGear(s);
 }
 
 function loadSave() {
@@ -168,6 +214,7 @@ export default function App() {
     const [paused, setPaused] = useState(false);
     const [menu, setMenu] = useState("battle");
     const [back, setBack] = useState("battle");
+    const fs = useFullscreen();
     const [screen, setScreen] = useState("home"); // the title screen comes first, every time the game opens
     const [homeLeaders, setHomeLeaders] = useState(false); // leaderboard opened from the home screen
     const [homeSettings, setHomeSettings] = useState(false); // settings opened from the home screen: shown on top of it, never over the battle
@@ -178,6 +225,8 @@ export default function App() {
     const effectsRef = useRef([]);
     const bannerRef = useRef(null);
     const chestRef = useRef(null);
+    const dropRef = useRef(null); // items that just dropped (shown as a small pop-up)
+    const [dropShow, setDropShow] = useState(0);
     const [lvlToast, setLvlToast] = useState(null); // account level-up pop-up
     const prevLevel = useRef(save.level);
     useEffect(() => {
@@ -192,19 +241,20 @@ export default function App() {
     }, [save.level]);
     const uid = useRef(0);
 
-    const fs = useFullscreen();
     const makeBattle = (s) =>
         createBattle({
             team: s.team.filter(Boolean),
-            owned: s.owned,
+            owned: gearedOwned(s),
             wave: s.wave,
             auto: s.settings.auto,
             target: s.settings.target,
+            mult: rebirthMult(s.rebirth),
         });
     if (!battleRef.current) battleRef.current = makeBattle(save);
     const b = battleRef.current;
     b.auto = save.settings.auto;
     b.target = save.settings.target;
+    b.mult = rebirthMult(save.rebirth); // permanent gold / gem / XP bonus from rebirths
 
     // turn engine events into floaters, banners and rewards
     const handleEvents = (events) => {
@@ -215,6 +265,7 @@ export default function App() {
             wave = null,
             kills = 0,
             bosses = 0;
+        const drops = [];
         for (const e of events) {
             if (e.type === "hit")
                 audio.sfx(e.side === "hero" ? "hurt" : e.crit ? "crit" : "hit");
@@ -332,6 +383,7 @@ export default function App() {
             if (e.type === "waveClear") {
                 gems += n(e.gems);
                 wave = e.wave + 1;
+                drops.push(...waveDrops(e.wave, e.boss));
             }
             if (e.type === "ult")
                 bannerRef.current = {
@@ -349,7 +401,11 @@ export default function App() {
         effectsRef.current = effectsRef.current.filter(
             (f) => now - f.born < (f.life || 350),
         );
-        if (gold || xp || gems || wave || kills) {
+        if (drops.length) {
+            dropRef.current = { items: drops, born: now };
+            setDropShow((k) => k + 1);
+        }
+        if (gold || xp || gems || wave || kills || drops.length) {
             setSave((s) => {
                 let level = s.level,
                     x = s.xp + xp;
@@ -357,8 +413,10 @@ export default function App() {
                     x -= xpNeeded(level);
                     level++;
                 }
+                let t = { ...s };
+                for (const id of drops) t = addItem(t, id);
                 return {
-                    ...s,
+                    ...t,
                     gold: s.gold + gold,
                     gems: s.gems + gems,
                     xp: x,
@@ -410,8 +468,8 @@ export default function App() {
         battleRef.current = makeBattle(save);
     }, [teamKey]);
     useEffect(() => {
-        refreshStats(battleRef.current, save.owned);
-    }, [save.owned]);
+        refreshStats(battleRef.current, gearedOwned(save));
+    }, [save.owned, save.inv, save.equip]);
 
     // local autosave (cloud save comes in Part 5)
     useEffect(() => {
@@ -446,6 +504,22 @@ export default function App() {
             };
         });
 
+    // equipment: one item copy is worn by one hero only (equipItem takes it off the previous hero)
+    const doEquip = (heroId, uid) =>
+        setSave((s) => {
+            const r = equipItem(s, heroId, uid);
+            if (r) audio.sfx("upgrade");
+            return r || s;
+        });
+    const doUnequip = (heroId, slot) =>
+        setSave((s) => unequipSlot(s, heroId, slot) || s);
+    const doItemStar = (uid) =>
+        setSave((s) => {
+            const r = starUpItem(s, uid);
+            if (r) audio.sfx("upgrade");
+            return r || s;
+        });
+    const doSell = (uid) => setSave((s) => sellItem(s, uid) || s);
     const doStarUp = (id) =>
         setSave((s) => {
             const r = starUp(s, id);
@@ -481,6 +555,17 @@ export default function App() {
         const next = { ...save, wave: 1 };
         battleRef.current = makeBattle(next);
         setSave(next);
+    };
+
+    // rebirth: back to wave 1 with level 1 heroes (stars, cards, gems and the team stay) for a permanent reward bonus
+    const doRebirth = () => {
+        const next = rebirth(save);
+        if (!next) return false;
+        audio.sfx("levelup");
+        battleRef.current = makeBattle(next);
+        setSave(next);
+        setMenu("battle");
+        return true;
     };
 
     const doSummon = (count, banner = "normal", free = false) => {
@@ -604,6 +689,7 @@ export default function App() {
                         )}
                         {homeSettings && (
                             <Settings
+                                fs={fs}
                                 onReset={resetAll}
                                 onClose={() => setHomeSettings(false)}
                                 onCloud={openCloud}
@@ -634,6 +720,7 @@ export default function App() {
                 chest={chestRef.current}
                 now={performance.now()}
             />
+            <ItemToast drop={dropRef.current} k={dropShow} />
             {lvlToast && (
                 <div className="lvl-toast">
                     <span>LEVEL UP!</span>
@@ -682,7 +769,7 @@ export default function App() {
                     }
                 />
             </div>
-            <Menu active={menu} onSelect={pick} fs={fs} />{" "}
+            <Menu active={menu} onSelect={pick} />
             <HeroCards battle={b} onUlt={(id, slot) => castUlt(b, id, slot)} />
             {paused && <div className="center-msg pause">PAUSED</div>}
             {menu === "battle" && b.heroes.length === 0 && (
@@ -717,6 +804,7 @@ export default function App() {
                     onRestart={restart}
                 />
             )}
+
             <Suspense fallback={<LazyLoader />}>
                 {menu === "heroes" && (
                     <Heroes
@@ -725,6 +813,12 @@ export default function App() {
                         onLevel={levelUp}
                         onSetTeam={setTeam}
                         onStarUp={doStarUp}
+                        gear={{
+                            equip: doEquip,
+                            unequip: doUnequip,
+                            star: doItemStar,
+                            sell: doSell,
+                        }}
                         onClose={close}
                     />
                 )}
@@ -735,6 +829,7 @@ export default function App() {
                     <Profile
                         save={save}
                         onRename={rename}
+                        onRebirth={doRebirth}
                         onClose={close}
                         onLeaders={() => {
                             setBack("profile");
@@ -751,6 +846,7 @@ export default function App() {
                 )}
                 {menu === "settings" && (
                     <Settings
+                        fs={fs}
                         onReset={resetAll}
                         onClose={close}
                         onCloud={openCloud}

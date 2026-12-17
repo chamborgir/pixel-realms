@@ -106,10 +106,13 @@ export function heroStats(heroId, prog = { lvl: 1, stars: 1 }) {
     const mult =
         (1 + LEVEL_GROWTH[h.rarity] * (prog.lvl - 1)) *
         (1 + STAR_BONUS[h.rarity] * (prog.stars - 1));
+    const g = prog.gear || {}; // equipment bonus (fractions), attached by gearedOwned() in items.js
     return {
-        hp: Math.round(h.hp * mult * CFG.HERO_HP_MULT),
-        atk: Math.round(h.atk * mult * CFG.HERO_ATK_MULT),
-        spd: h.spd,
+        hp: Math.round(h.hp * mult * CFG.HERO_HP_MULT * (1 + (g.hp || 0))),
+        atk: Math.round(h.atk * mult * CFG.HERO_ATK_MULT * (1 + (g.atk || 0))),
+        spd: Math.round(h.spd / (1 + (g.spd || 0))),
+        def: g.def || 0,
+        crit: 0.15 + (g.crit || 0),
     };
 }
 
@@ -179,6 +182,8 @@ function makeHeroUnit(heroId, prog, i) {
         hp: st.hp,
         atk: st.atk,
         spd: st.spd,
+        def: st.def,
+        crit: st.crit,
         cd: rand(100, 700),
         sp: [0, 0, 0],
     };
@@ -289,11 +294,12 @@ export function createBattle({
     wave = 1,
     auto = "full",
     target = "focus",
+    mult = null,
 }) {
     const b = {
         wave,
         auto,
-        target,
+        mult,
         time: 0, // target: 'focus' = every hero hits the same enemy, 'random' = each hero picks its own
         heroes: team
             .slice(0, MAX_TEAM)
@@ -320,6 +326,8 @@ export function refreshStats(b, owned) {
             maxHp: st.hp,
             atk: st.atk,
             spd: st.spd,
+            def: st.def,
+            crit: st.crit,
             hp: Math.round(st.hp * ratio),
         });
     });
@@ -338,6 +346,7 @@ const alive = (list) => list.filter((u) => !u.dead);
 function damage(b, target, amount, crit, source) {
     if (target.dead) return;
     if (target.guard > 0) amount *= 0.5; // HARDENED: half damage while the guard lasts
+    if (target.def) amount *= 1 - target.def; // gear: DEF = share of the damage a hero shrugs off
     const dmg = Math.max(1, Math.round(amount));
     target.hp -= dmg;
     target.hitT = 220;
@@ -363,16 +372,20 @@ function damage(b, target, amount, crit, source) {
                 gems: Math.round(
                     (target.boss ? GEMS_PER_BOSS : GEMS_PER_KILL) *
                         CFG.GEM_MULT *
+                        (b.mult ? b.mult.gems : 1) *
                         (target.reward || 1),
                 ),
                 x: target.x,
                 y: target.y,
                 gold: Math.round(
-                    goldPerKill(b.wave, target.boss) * (target.reward || 1),
+                    goldPerKill(b.wave, target.boss) *
+                        (b.mult ? b.mult.gold : 1) *
+                        (target.reward || 1),
                 ),
                 xp: Math.round(
                     (target.boss ? CFG.XP_BOSS : CFG.XP_BASE + b.wave) *
                         CFG.XP_MULT *
+                        (b.mult ? b.mult.xp : 1) *
                         (target.reward || 1),
                 ),
                 tier: target.tier,
@@ -453,7 +466,7 @@ function landHit(b, u) {
     }
     if (u.act.ult) return landUlt(b, u);
     if (t.dead) return;
-    const crit = Math.random() < 0.15;
+    const crit = Math.random() < (u.crit ?? 0.15);
     damage(b, t, u.atk * rand(0.9, 1.1) * (crit ? 1.8 : 1), crit, u.id);
     b.events.push({
         type: "impact",
@@ -861,7 +874,9 @@ export function step(b, dt) {
             if (boss || Math.random() < CHEST_CHANCE)
                 b.events.push({
                     type: "chest",
-                    gems: Math.round(rollChest() * CFG.GEM_MULT),
+                    gems: Math.round(
+                        rollChest() * CFG.GEM_MULT * (b.mult ? b.mult.gems : 1),
+                    ),
                     boss,
                 });
         } else if (!alive(b.heroes).length) {

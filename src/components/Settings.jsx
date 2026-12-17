@@ -3,8 +3,11 @@ import {
     BANNERS,
     FREE_PULLS,
     GUARANTEE_EVERY,
-    CARDS_PER_STAR,
+    STAR_CARDS,
+    MAX_STARS,
+    MAX_LEVEL,
 } from "../game/economy.js";
+import { REBIRTH_MAX } from "../game/rebirth.js";
 import { CFG } from "../game/config.js";
 
 const pct = (v) => Math.round(v * 100);
@@ -38,7 +41,7 @@ const HELP = [
     ],
     [
         "HEROES",
-        "Spend gold on LEVEL UP. Open a hero to see full details. Your team holds up to 4 heroes and you can change it any time.",
+        `Spend gold on LEVEL UP (up to level ${MAX_LEVEL}). Open a hero to see full details and to ADD it to your team. Your team holds up to 4 heroes and you can change it any time.`,
     ],
     [
         "SUMMON",
@@ -46,9 +49,14 @@ const HELP = [
     ],
     [
         "DUPLICATES",
-        `A duplicate hero becomes a card. Collect ${CARDS_PER_STAR} cards to raise that hero by 1 star for higher stats. At ${CFG.MAX_STARS} stars, duplicates give gold.`,
+        `A duplicate hero becomes a card. A STAR UP costs cards AND gold: ${STAR_CARDS.join(", ")} cards for each next star (the gold grows with the hero's tier). Up to ${MAX_STARS} stars. At ${MAX_STARS} stars, duplicates give gold.`,
+    ],
+    [
+        "REBIRTH",
+        `When your team's power reaches the target, REBIRTH sends you back to wave 1 with level 1 heroes and no gold, and in return gives a permanent bonus to gold, gems and XP.${REBIRTH_MAX > 0 ? ` You can rebirth up to ${REBIRTH_MAX} times.` : ""} Heroes, stars, cards, gems and your team are kept. Each rebirth needs more power than the last.`,
     ],
 ];
+
 export default function Settings({
     onReset,
     onClose,
@@ -56,6 +64,7 @@ export default function Settings({
     cloudLabel,
     settings,
     onSetting,
+    fs,
 }) {
     const [view, setView] = useState("main"); // main | help | confirm
     return (
@@ -125,6 +134,16 @@ export default function Settings({
                             </button>
                         </div>
                         <div className="set-btns">
+                            {fs && fs.supported && (
+                                <button
+                                    className={`btn ${fs.on ? "gray" : "gold"}`}
+                                    onClick={fs.toggle}
+                                >
+                                    {fs.on
+                                        ? "⤡ EXIT FULL SCREEN"
+                                        : "⤢ FULL SCREEN"}
+                                </button>
+                            )}
                             <button
                                 className="btn blue"
                                 onClick={() => setView("help")}

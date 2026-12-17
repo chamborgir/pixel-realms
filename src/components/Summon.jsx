@@ -6,7 +6,6 @@ import {
     BANNER_IDS,
     effectiveSlots,
     GUARANTEE_EVERY,
-    CARDS_PER_STAR,
 } from "../game/economy.js";
 import { sfx } from "../game/audio.js";
 
@@ -223,7 +222,7 @@ export default function Summon({ save, onSummon, onClose }) {
                                         {r.kind === "new"
                                             ? "NEW!"
                                             : r.kind === "card"
-                                              ? `+1 CARD · NOW ${r.cards}/${CARDS_PER_STAR}`
+                                              ? `+1 CARD · NOW ${r.cards}/${r.need}`
                                               : `+${fmt(r.gold)} ●`}
                                     </span>
                                 </div>

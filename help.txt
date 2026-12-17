@@ -1,28 +1,38 @@
+this is the new top controls <div className="controls">
+            <button
+                className={paused ? "on" : ""}
+                title={paused ? "Resume" : "Pause"}
+                onClick={onPause}
+            >
+                {paused ? "▶" : "Ⅱ"}
+            </button>
+            <button title="Battle speed" onClick={onSpeed}>
+                »{speed}x
+            </button>
+            <button
+                className={auto === "off" ? "" : "on"}
+                title="Auto mode: FULL = skills + next wave, SKILL = skills only, OFF"
+                onClick={onAuto}
+            >
+                AUTO{" "}
+                {auto === "full" ? "FULL" : auto === "skill" ? "SKILL" : "OFF"}
+            </button>
+            <button title="Target mode" onClick={onTarget}>
+                {target === "random" ? "RANDOM" : "FOCUS"}
+            </button>
+        </div>
+
+        fix the ui, font size when in any device width size and ensure that it doesnt overlap to other buttons
+        and also the level number at the top hud and fix the close button (make it an X) to be on the right side of top banners when in mobile screen size.
+
+make the rebirth roadmap infinite, so adjust the multiplier, i am going to add a new world wave and map after 100 waves but dont mind this yet, only adjust the rebirth for this future feature
+
+
+
 
 -------------------------------------
 
 
-Part 2: Equipment System, Inventory & Item Index
-Prompt to send:
-"Implement a full Equipment and Item Index system:
-
-Item Categories & Rarities: Create 6 equipment types: Sword, Helmet, Armor, Boots, Ring, and Pendant. For each of the 6 types, generate 5 unique items across all 7 rarities (C, UC, R, SR, SSR, SSS, SSSR+)—totaling 35 items per type (210 items total) with scaling stat boosts (ATK, HP, DEF, Crit, etc.).
-
-Inventory & Equipping Rules: Players can own multiple copies of the same item in their inventory (can also star up). Add equipment slots (Weapon, Helmet, Armor, Boots, Ring, Pendant) to each Hero's detail screen. Enforce a strict rule: one specific item instance can only be equipped by one hero at a time (if another hero equips it, it must unequip from the previous hero or show as 'Equipped by [Hero Name]').
-
-hero modal shows hero sprite and the right side (bottom for mobile) stats or items slot (can be switched with a button) and selecting item slot open a new modal displaying all owned compatible items for the slot
-
-Item Index: Add an 'Item Index' (Collection/Codex) tab alongside the existing Hero Index so players can view all 210 items, their stats, and which ones they have discovered."
-
-Part 3: Timed Item Shop
-Prompt to send:
-"Create a dynamic Item Shop system:
-
-30-Minute Auto-Reset: Add a Shop UI with a live countdown timer that automatically refreshes its stock every 30 minutes (using timestamps so it stays accurate even if the tab is closed), plus an optional manual refresh button.
-
-Shop Inventory & Pricing: Display a curated selection of random items from the new equipment database (Sword, Helmet, Armor, Boots, Ring, Pendant) across various rarities.
-
-Currency Scaling: Set item prices to use either Gold or Gems depending on the item's type and rarity (e.g., C to R cost Gold; SR to SSSR+ cost Gems or high amounts of Gold). Deduct currency upon purchase and add the item instance directly to the player's inventory."
 
 Part 4: Enemy Tiers & Boss Skills
 Prompt to send:
@@ -173,3 +183,43 @@ Clickable Player Rows: Allow players to click on any user listed on the Leaderbo
 
 Public Profile Modal: Clicking a player opens a read-only 'Player Profile' modal displaying their username, avatar/frame, total power, highest stage cleared, their active team lineup (heroes, levels, stars), and the equipment currently equipped on those heroes."
 
+the hero max level is 100
+
+hero card star upgrade cost increases like 3, 5, 10, 15, 20. upgrading stars also cost golds.
+
+ensure the balancing of progression ang cost to be not too rewarding
+
+add a rebirth system (like rebirth 1, rebirth 2, etc) by achieving max power and giving players multiplier for gold and gems and rewards
+
+left side buttons are over crowded when in desktop mode, i am going to remove the profile, and transfer the full screen button to the settings, and rebirth in the profile
+
+
+Part 2: Equipment System, Inventory & Item Index
+Prompt to send:
+"Implement a full Equipment and Item Index system:
+
+Item Categories & Rarities: Create 6 equipment types: Sword, Helmet, Armor, Boots, Ring, and Pendant. For each of the 6 types, generate 5 unique items across all 7 rarities (C, UC, R, SR, SSR, SSS, SSSR+)—totaling 35 items per type (210 items total) with scaling stat boosts (ATK, HP, DEF, Crit, etc.).
+
+Inventory & Equipping Rules: Players can own multiple copies of the same item in their inventory (can also star up). Add equipment slots (Weapon, Helmet, Armor, Boots, Ring, Pendant) to each Hero's detail screen. Enforce a strict rule: one specific item instance can only be equipped by one hero at a time (if another hero equips it, it must unequip from the previous hero or show as 'Equipped by [Hero Name]').
+
+hero modal shows hero sprite and the right side (bottom for mobile) stats or items slot (can be switched with a button) and selecting item slot open a new modal displaying all owned compatible items for the slot
+
+Item Index: Add an 'Item Index' (Collection/Codex) tab alongside the existing Hero Index so players can view all 210 items, their stats, and which ones they have discovered."
+
+
+Part 3: Timed Item Shop
+Prompt to send:
+"Create a dynamic Item Shop system:
+
+5-Minute Auto-Reset: Add a Shop UI with a live countdown timer that automatically refreshes its stock every 5 minutes (using timestamps so it stays accurate even if the tab is closed), plus an optional manual refresh button that costs 50% of total gems.
+
+Shop Inventory & Pricing: Display a curated selection of random items from the new equipment database (Sword, Helmet, Armor, Boots, Ring, Pendant) across various rarities. only display 6 items per stock and apply this percentage of stock. with low pity like every 50 refresh 
+
+
+U: 30 UC: 25: R: 20 SR:15 SSR:7.5 SSSR: 2 SSSR+:0.5
+
+also apply this in boss drop
+
+Currency Scaling: Set item prices to use either Gold or Gems depending on the item's type and rarity (e.g., C to R cost Gold; SR to SSSR+ cost Gems or high amounts of Gold). Deduct currency upon purchase and add the item instance directly to the player's inventory."
+
+merge the stop and summon button, with distinct sections buttons
