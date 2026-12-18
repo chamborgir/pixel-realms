@@ -321,8 +321,10 @@
 
 /* ---------- enemy tiers + skills ---------- */
 .foe-tag { padding: 1px 5px; font-size: 6px; letter-spacing: 1px; color: #120f26; background: var(--tc); border: 2px solid #000; text-shadow: none; transform: scale(var(--us)); transform-origin: 50% 100%; white-space: nowrap; }
-.unit.enemy.t-elite img { filter: drop-shadow(0 0 4px var(--tc)); }
-.unit.enemy.t-champion img { filter: drop-shadow(0 0 5px var(--tc)) drop-shadow(0 0 10px var(--tc)); }
+.foe-tag.rainbow { background: var(--rainbow); }
+.unit.enemy.tl-2 img, .unit.enemy.tl-3 img { filter: drop-shadow(0 0 3px var(--tc)); }
+.unit.enemy.tl-4 img, .unit.enemy.tl-5 img { filter: drop-shadow(0 0 4px var(--tc)) drop-shadow(0 0 8px var(--tc)); }
+.unit.enemy.tl-6 img { filter: drop-shadow(0 0 5px #ff5ad1) drop-shadow(0 0 10px #5ad1ff); }
 .unit.enemy.boss img { filter: drop-shadow(0 0 6px #ff3b3b); }
 .unit.enemy.hit img { filter: brightness(2.2) sepia(1) hue-rotate(-30deg) !important; }
 .unit.enemy.foe-cast img { animation: foeCast .25s steps(2) infinite; filter: drop-shadow(0 0 8px #ffd23f) brightness(1.4) !important; }
@@ -736,3 +738,34 @@ button.itc:hover { background: #2e2960; transform: translateY(-2px); }
 /* =====================  v13: item levels (replace item stars)  ===================== */
 .ic-lv { display: block; font-size: 7px; letter-spacing: 1px; color: #7fd3ff; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
 .ic-lv.max { color: #ffd23f; }
+
+/* =====================  v14: top HUD that fits every width, X close button on phones  ===================== */
+.controls { max-width: 100%; box-sizing: border-box; }
+.controls button { overflow: hidden; text-overflow: clip; font-size: clamp(7px, 0.7vw + 3px, 9px); }
+.topbar .lvl .bar { min-width: 0; }
+.topbar .lvl .bar > span { white-space: nowrap; overflow: hidden; }
+.topbar .money { white-space: nowrap; }
+@media (max-width: 900px) and (min-height: 561px) {
+  .topbar .lvl { flex-wrap: wrap; align-items: center; row-gap: 4px; }
+  .topbar .lvl .bar { flex: 1 1 100%; order: 3; width: 100%; }
+}
+@media (max-width: 700px) {
+  .topbar .lvl b { font-size: clamp(12px, 4vw, 16px); }
+  .topbar .money { flex-wrap: wrap; justify-content: center; font-size: clamp(7px, 2.5vw, 10px); gap: 4px 6px; }
+  .topbar .money .coin { margin-left: 0; } .topbar .money .gem, .topbar .money .coin { font-size: clamp(8px, 2.7vw, 12px); }
+  .controls { display: grid; grid-template-columns: 0.55fr 0.75fr 1.5fr 1.1fr; width: 100%; }
+  .controls button { min-width: 0; width: auto; padding: 0 2px; font-size: clamp(6px, 2.2vw, 9px); }
+  /* the CLOSE button of the screens becomes a small X at the right end of the top banner */
+  .screen-head > .btn.purple { order: 99; margin-left: auto; flex: none; width: 34px; height: 34px; padding: 0; font-size: 0; line-height: 0; position: relative; }
+  .screen-head > .btn.purple::after { content: '✕'; font-size: 15px; line-height: 34px; position: absolute; inset: 0; text-align: center; color: #fff; text-shadow: 2px 2px 0 #0008; }
+}
+.rb-more { width: 100%; margin-top: 8px; }
+
+/* =====================  v15: the side menu stays on screen across every page (wide screens)  ===================== */
+.game { --rail-w: 0px; }
+@media (min-width: 901px) and (min-height: 561px) { .game { --rail-w: 88px; } }
+@media (min-width: 901px) and (min-height: 561px) and (max-height: 700px) { .game { --rail-w: 78px; } }
+.game > .screen { left: 0; padding-left: calc(var(--rail-w) + 14px); background: #15112d; }
+.rail { z-index: 400; }
+
+@font-face { font-family: 'PixIcons'; src: url(data:font/woff;base64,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) format('woff'); unicode-range: U+2605,U+25B6,U+2715,U+21BB,U+1F381,U+265B,U+2601,U+25BC,U+25B2,U+2726,U+266A,U+2192,U+2694,U+263A,U+2699,U+2620,U+2302,U+2922,U+2921,U+2161,U+BB,U+1F512,U+203A; }

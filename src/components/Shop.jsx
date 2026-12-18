@@ -32,7 +32,7 @@ export default function Shop({ save, onRefresh, onBuy, onClose, tabs }) {
     const sh = save.shop;
     const left = msLeft(save, now);
     const cost = refreshCost(save);
-    const canRefresh = save.gems >= 1;
+    const canRefresh = save.gems >= cost;
     return (
         <div className="screen shop">
             <div className="screen-head">
@@ -61,7 +61,7 @@ export default function Shop({ save, onRefresh, onBuy, onClose, tabs }) {
                     className="btn blue shop-refresh"
                     disabled={!canRefresh}
                     onClick={() => onRefresh(true)}
-                    title="Costs half of your gems"
+                    title="Each refresh in the same stock costs more"
                 >
                     ↻ REFRESH G {fmt(cost)}
                 </button>

@@ -686,45 +686,30 @@ export const HEROES = [...RAW_HEROES, ...GENERATED].map((h) => {
 export const heroById = (id) => HEROES.find((h) => h.id === id);
 
 // ---------- enemy tiers ----------
-// GRUNT: no skills. ELITE: 1 skill. CHAMPION: 2 skills. BOSS: 3 skills and goes into a rage at half HP.
-export const FOE_TIERS = {
-    grunt: {
-        name: "GRUNT",
-        color: "#e6e6f0",
-        hp: 1,
-        atk: 1,
-        reward: 1,
-        size: 1,
-        skills: 0,
-    },
-    elite: {
-        name: "ELITE",
-        color: "#5b9bff",
-        hp: CFG.ELITE_HP_MULT,
-        atk: CFG.ELITE_ATK_MULT,
-        reward: CFG.ELITE_REWARD_MULT,
-        size: 1.12,
-        skills: 1,
-    },
-    champion: {
-        name: "CHAMPION",
-        color: "#c77dff",
-        hp: CFG.CHAMP_HP_MULT,
-        atk: CFG.CHAMP_ATK_MULT,
-        reward: CFG.CHAMP_REWARD_MULT,
-        size: 1.25,
-        skills: 2,
-    },
-    boss: {
-        name: "BOSS",
-        color: "#ff5a5a",
-        hp: 1,
-        atk: 1,
-        reward: 1,
-        size: 1,
-        skills: 3,
-    },
+// every enemy and boss has a rarity (C ... SSSR+) like the heroes: the tier sets its badge colour, stat multipliers, size and how many skills it has
+const byTier = (table, t, fallback) => {
+    const v = Number(table && table[t]);
+    return Number.isFinite(v) ? v : fallback;
 };
+export const FOE_TIERS = Object.fromEntries(
+    TIERS.map((t, i) => [
+        t,
+        {
+            id: t,
+            idx: i,
+            name: t,
+            color: RARITY[t].color,
+            hp: byTier(CFG.ENEMY_TIER_HP, t, 1),
+            atk: byTier(CFG.ENEMY_TIER_ATK, t, 1),
+            reward: byTier(CFG.ENEMY_TIER_REWARD, t, 1),
+            size: byTier(CFG.ENEMY_TIER_SIZE, t, 1),
+            skills: Math.max(
+                0,
+                Math.floor(byTier(CFG.ENEMY_TIER_SKILLS, t, 0)),
+            ),
+        },
+    ]),
+);
 
 // enemy skill types: heavy = big hit on one hero, sweep = hits the whole team, drain = hit + heal itself,
 // stun = hit + the hero cannot act for a while, guard = takes half damage for a while, rally = heals every enemy
@@ -820,6 +805,14 @@ export const BOSS_SKILLS = [
         ["stun", "Molten Chains"],
     ], // Inferno Titan
 ];
+
+export const skillsForGrid = (grid, n) => {
+    const own = SKILLS_OF_GRID[grid] || [];
+    return [
+        ...own,
+        ...Object.keys(FOE_SKILLS).filter((k) => !own.includes(k)),
+    ].slice(0, n);
+};
 export const foeSkill = (key, name) => ({
     ...FOE_SKILLS[key],
     key,

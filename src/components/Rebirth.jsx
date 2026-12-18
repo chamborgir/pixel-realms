@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CFG } from "../game/config.js";
 import {
     rebirthStatus,
     powerNeeded,
@@ -17,16 +18,20 @@ export default function Rebirth({
     embedded = false,
 }) {
     const [ask, setAsk] = useState(false);
+    const [shown, setShown] = useState(4); // the roadmap never ends: SHOW MORE adds 10 more steps
     const st = rebirthStatus(save);
     const pct = Math.min(100, (st.power / st.need) * 100);
     // the next few targets
-    const road = [0, 1, 2, 3]
-        .map((i) => st.done + i)
-        .filter((n) => REBIRTH_MAX === 0 || n < REBIRTH_MAX);
+    const road = Array.from({ length: shown }, (_, i) => st.done + i).filter(
+        (n) => REBIRTH_MAX === 0 || n < REBIRTH_MAX,
+    );
+    const more = REBIRTH_MAX === 0 || st.done + shown < REBIRTH_MAX;
+    const statPct = Math.round(st.done * CFG.REBIRTH_POWER_BONUS * 100);
     const go = () => {
         setAsk(false);
         onRebirth();
     };
+
     return (
         <div className={embedded ? "rb rb-embed" : "screen rb"}>
             {!embedded && (
@@ -80,6 +85,8 @@ export default function Rebirth({
                         </span>
                     </div>
                     <p className="rb-hint">
+                        {CFG.REBIRTH_POWER_BONUS > 0 &&
+                            `Every rebirth also gives all heroes +${Math.round(CFG.REBIRTH_POWER_BONUS * 1000) / 10}% ATK and HP (now +${statPct}%). `}
                         {st.ready
                             ? "Your team is strong enough. You can rebirth now!"
                             : `Raise your team power by ${fmt(st.need - st.power)} more: LEVEL UP, STAR UP or build a stronger team.`}
@@ -109,6 +116,7 @@ export default function Rebirth({
                         <li>Wave goes back to 1</li>
                         <li>Gold goes back to 0</li>
                         <li>Every hero goes back to level 1</li>
+                        <li>Your account level goes back to 1</li>
                     </ul>
                 </section>
                 <section className="rb-box keep">
@@ -116,7 +124,7 @@ export default function Rebirth({
                     <ul>
                         <li>All heroes, stars and cards</li>
                         <li>Gems and summon progress</li>
-                        <li>Your team, account level, best wave and records</li>
+                        <li>Your team, items, best wave and records</li>
                     </ul>
                 </section>
             </div>
@@ -142,6 +150,14 @@ export default function Rebirth({
                             );
                         })}
                     </div>
+                    {more && (
+                        <button
+                            className="btn gray rb-more"
+                            onClick={() => setShown((s) => s + 10)}
+                        >
+                            SHOW 10 MORE ▼
+                        </button>
+                    )}
                 </section>
             )}
 
@@ -160,8 +176,9 @@ export default function Rebirth({
                         </button>
                         <h2>REBIRTH {st.done + 1}?</h2>
                         <p>
-                            Your wave, gold and hero levels reset. Heroes,
-                            stars, cards, gems and your team stay.
+                            Your wave, gold, account level and hero levels
+                            reset. Heroes, stars, cards, gems and your team
+                            stay.
                         </p>
                         <p className="rb-gain">
                             You get <b>C {x(st.next.gold)}</b>{" "}

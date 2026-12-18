@@ -139,13 +139,13 @@ export default function Battle({
             {b.enemies.map((e, i) => {
                 const k =
                     ENEMY_SCALE[e.def.grid][e.boss ? 1 : 0] * (e.sizeK || 1); // bigger bodies for the big monsters, and for ELITE / CHAMPION tiers
-                const T = FOE_TIERS[e.tier || "grunt"];
+                const T = FOE_TIERS[e.tier] || FOE_TIERS.C;
                 const casting = e.act?.ult && e.act.phase === "charge";
                 const size = Math.round((e.boss ? 192 : 144) * k);
                 return (
                     <div
                         key={`${b.wave}-${i}`}
-                        className={`unit enemy ${e.boss ? "boss" : ""} ${e.hitT ? "hit" : ""} ${e.dead ? "gone" : ""} t-${e.tier || "grunt"} ${casting ? "foe-cast" : ""} ${e.guard > 0 ? "guarded" : ""} ${e.rage ? "raged" : ""}`}
+                        className={`unit enemy ${e.boss ? "boss" : ""} ${e.hitT ? "hit" : ""} ${e.dead ? "gone" : ""} tl-${T.idx} ${casting ? "foe-cast" : ""} ${e.guard > 0 ? "guarded" : ""} ${e.rage ? "raged" : ""}`}
                         style={{
                             left: `${e.x}%`,
                             top: `${e.y + hopOf(e)}%`,
@@ -160,8 +160,12 @@ export default function Battle({
                                 {e.rage ? " · RAGE" : ""}
                             </div>
                         )}
-                        {!e.boss && e.tier && e.tier !== "grunt" && !e.dead && (
-                            <div className="foe-tag">{T.name}</div>
+                        {!e.dead && (
+                            <div
+                                className={`foe-tag ${T.id === "SSSR+" ? "rainbow" : ""}`}
+                            >
+                                {T.name}
+                            </div>
                         )}
                         {e.skills &&
                             e.skills.length > 0 &&

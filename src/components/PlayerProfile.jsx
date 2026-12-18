@@ -90,7 +90,7 @@ export default function PlayerProfile({ row, onClose }) {
                             {row.me && <em>YOU</em>}
                         </b>
                         <span className="pp-badge">
-                            LV {fmt(profile ? profile.lvl : row.lvl)}
+                            ↻ {fmt(profile ? profile.rebirths : row.rebirths)}
                         </span>
                         <small>RANK #{row.pos}</small>
                     </div>

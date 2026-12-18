@@ -320,13 +320,18 @@ export function gearBonus(save, heroId) {
     };
 }
 /** save.owned with every hero's gear bonus attached (heroStats reads prog.gear). Use this wherever stats or power are shown. */
-export const gearedOwned = (save) =>
-    Object.fromEntries(
-        Object.entries(save.owned).map(([id, h]) => [
-            id,
-            { ...h, gear: gearBonus(save, id) },
-        ]),
+export const gearedOwned = (save) => {
+    const rb = (save.rebirth || 0) * CFG.REBIRTH_POWER_BONUS; // every rebirth adds a little ATK / HP to all heroes (counts as gear in the stats and in the team power)
+    return Object.fromEntries(
+        Object.entries(save.owned).map(([id, h]) => {
+            const g = gearBonus(save, id);
+            return [
+                id,
+                { ...h, gear: { ...g, atk: g.atk + rb, hp: g.hp + rb } },
+            ];
+        }),
     );
+};
 
 // ---------- drops ----------
 /** Roll the item a wave drops. The deeper the wave, the better the tiers that can drop. */
@@ -365,8 +370,8 @@ export function waveDrops(wave, boss, rng = Math.random) {
     if (boss)
         return Array.from(
             { length: Math.max(0, Math.floor(CFG.ITEM_DROP_BOSS)) },
-            () => rollByOdds(rng),
-        );
+            () => (rng() < CFG.ITEM_DROP_BOSS_CHANCE ? rollByOdds(rng) : null),
+        ).filter(Boolean);
     return rng() < CFG.ITEM_DROP_WAVE ? [rollItem(wave, rng)] : [];
 }
 

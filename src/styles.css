@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; }
-body { margin: 0; background: #0d0a1a; color: #fff; font-family: 'Press Start 2P', monospace; overflow: hidden; }
+body { margin: 0; background: #0d0a1a; color: #fff; font-family: 'PixIcons', 'Press Start 2P', monospace; overflow: hidden; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
 .px { image-rendering: pixelated; }
 

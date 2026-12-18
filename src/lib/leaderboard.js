@@ -4,7 +4,7 @@ import { supabase } from "./supabase.js";
 
 export const BOARDS = [
     { id: "wave", label: "BEST WAVE" },
-    { id: "level", label: "LEVEL" },
+    { id: "rebirth", label: "REBIRTHS" },
     { id: "kills", label: "DEFEATED" },
 ];
 
@@ -24,6 +24,7 @@ export async function fetchLeaderboard(kind, lim = 50) {
         pid: String(r.pid || ""),
         player: String(r.player),
         lvl: Number(r.lvl),
+        rebirths: Number(r.rebirths) || 0,
         wave: Number(r.wave),
         kills: Number(r.kills),
         bosses: Number(r.bosses),
@@ -66,6 +67,7 @@ export async function fetchProfile(pid) {
         profile: {
             player: String(data.player),
             lvl: Number(data.lvl),
+            rebirths: Number(data.rebirths) || 0,
             wave: Number(data.wave),
             kills: Number(data.kills),
             bosses: Number(data.bosses),

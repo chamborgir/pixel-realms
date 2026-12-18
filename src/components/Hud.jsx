@@ -8,6 +8,18 @@ export const xpNeeded = (lvl) =>
     Math.round(CFG.XP_CURVE_BASE * Math.pow(CFG.XP_CURVE_GROWTH, lvl - 1));
 const fmt = (n) => Math.floor(n).toLocaleString();
 
+// big numbers in the top bar are shortened (1.5M, 19.07B) so they always fit, on any screen
+const short = (n) => {
+    n = Math.floor(n);
+    for (const [v, s] of [
+        [1e12, "T"],
+        [1e9, "B"],
+        [1e6, "M"],
+    ])
+        if (n >= v) return `${+(n / v).toFixed(2)}${s}`;
+    return n.toLocaleString();
+};
+
 export function TopBar({ save, wave, onProfile }) {
     const need = xpNeeded(save.level);
     return (
@@ -23,7 +35,7 @@ export function TopBar({ save, wave, onProfile }) {
                 <div className="bar xp">
                     <div style={{ width: `${(save.xp / need) * 100}%` }} />
                     <span>
-                        {fmt(save.xp)} / {fmt(need)} XP
+                        {short(save.xp)} / {short(need)} XP
                     </span>
                 </div>
             </button>
@@ -43,9 +55,9 @@ export function TopBar({ save, wave, onProfile }) {
             </div>
             <div className="panel money">
                 <span className="gem">G</span>
-                <b>{fmt(save.gems)}</b>
+                <b>{short(save.gems)}</b>
                 <span className="coin">C</span>
-                <b>{fmt(save.gold)}</b>
+                <b>{short(save.gold)}</b>
             </div>
         </div>
     );

@@ -7,17 +7,17 @@ const MEDAL = ["#ffd23f", "#d5dbe8", "#d98a4a"];
 
 // what the big number of a row shows for each board
 const main = (kind, r) =>
-    kind === "level"
-        ? `LV ${fmt(r.lvl)}`
+    kind === "rebirth"
+        ? `↻ ${fmt(r.rebirths)}`
         : kind === "kills"
           ? fmt(r.kills)
           : `WAVE ${fmt(r.wave)}`;
 const sub = (kind, r) =>
-    kind === "level"
+    kind === "rebirth"
         ? `WAVE ${fmt(r.wave)} · ${fmt(r.kills)} DEFEATED`
         : kind === "kills"
-          ? `${fmt(r.bosses)} BOSSES · LV ${fmt(r.lvl)}`
-          : `LV ${fmt(r.lvl)} · ${fmt(r.kills)} DEFEATED`;
+          ? `${fmt(r.bosses)} BOSSES · ↻ ${fmt(r.rebirths)}`
+          : `↻ ${fmt(r.rebirths)} · ${fmt(r.kills)} DEFEATED`;
 
 export default function Leaderboard({ cloud, onClose, onLogin }) {
     const [kind, setKind] = useState("wave");

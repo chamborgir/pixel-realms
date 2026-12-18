@@ -115,22 +115,72 @@ export const CFG = {
     ENEMY_ATK_MULT: num("ENEMY_ATK_MULT", 1),
     BOSS_HP_MULT: num("BOSS_HP_MULT", 12),
     BOSS_ATK_MULT: num("BOSS_ATK_MULT", 2.5),
-    // ----- enemy tiers: GRUNT (normal), ELITE (1 skill), CHAMPION (2 skills); bosses have 3 skills + enrage -----
-    ELITE_START_WAVE: num("ELITE_START_WAVE", 4),
-    ELITE_MAX_CHANCE: num("ELITE_MAX_CHANCE", 0.5),
-    CHAMP_START_WAVE: num("CHAMP_START_WAVE", 15),
-    CHAMP_MAX_CHANCE: num("CHAMP_MAX_CHANCE", 0.35),
-    ELITE_HP_MULT: num("ELITE_HP_MULT", 2),
-    ELITE_ATK_MULT: num("ELITE_ATK_MULT", 1.4),
-    ELITE_REWARD_MULT: num("ELITE_REWARD_MULT", 2),
-    CHAMP_HP_MULT: num("CHAMP_HP_MULT", 3.5),
-    CHAMP_ATK_MULT: num("CHAMP_ATK_MULT", 1.8),
-    CHAMP_REWARD_MULT: num("CHAMP_REWARD_MULT", 3.5),
-    ENEMY_SKILL_DMG_MULT: num("ENEMY_SKILL_DMG_MULT", 1), // 0.5 = enemy skills hit half as hard
+
+    // ----- enemy tiers: every enemy and boss has a rarity C - SSSR+ (badge + stat multipliers). Higher tiers come with the waves and have more skills -----
+    ENEMY_TIER_WAVES: num("ENEMY_TIER_WAVES", 15), // the typical tier goes up by one every this many waves (wave 1 = mostly C, wave 90 = mostly SSSR+)
+    ENEMY_TIER_SPREAD: num("ENEMY_TIER_SPREAD", 0.7), // bigger = more mix of tiers in one wave, smaller = nearly all the same tier
+    ENEMY_TIER_HP: json("ENEMY_TIER_HP", {
+        C: 1,
+        UC: 1.25,
+        R: 1.6,
+        SR: 2.1,
+        SSR: 2.8,
+        SSSR: 3.7,
+        "SSSR+": 5,
+    }), // HP multiplier of each tier
+    ENEMY_TIER_ATK: json("ENEMY_TIER_ATK", {
+        C: 1,
+        UC: 1.1,
+        R: 1.25,
+        SR: 1.4,
+        SSR: 1.6,
+        SSSR: 1.85,
+        "SSSR+": 2.2,
+    }), // ATK multiplier of each tier
+    ENEMY_TIER_REWARD: json("ENEMY_TIER_REWARD", {
+        C: 1,
+        UC: 1.25,
+        R: 1.6,
+        SR: 2.1,
+        SSR: 2.8,
+        SSSR: 3.7,
+        "SSSR+": 5,
+    }), // gold / gems / XP multiplier of each tier
+    ENEMY_TIER_SIZE: json("ENEMY_TIER_SIZE", {
+        C: 1,
+        UC: 1.04,
+        R: 1.08,
+        SR: 1.12,
+        SSR: 1.18,
+        SSSR: 1.24,
+        "SSSR+": 1.3,
+    }), // body size of each tier
+    ENEMY_TIER_SKILLS: json("ENEMY_TIER_SKILLS", {
+        C: 0,
+        UC: 0,
+        R: 1,
+        SR: 1,
+        SSR: 2,
+        SSSR: 2,
+        "SSSR+": 3,
+    }), // how many skills a regular enemy of the tier has
+    BOSS_TIERS: json("BOSS_TIERS", [
+        "SR",
+        "SR",
+        "SSR",
+        "SSR",
+        "SSSR",
+        "SSSR",
+        "SSSR+",
+    ]), // the tier of the boss of world 1, 2, 3...
+    ENEMY_TIER_BOSS_SHARE: num("ENEMY_TIER_BOSS_SHARE", 0.3), // bosses already have big stats, so they only get this share of their tier's multipliers
+
     // ----- rebirth: when the team reaches the power target the player may reset for permanent reward bonuses -----
     REBIRTH_POWER_BASE: num("REBIRTH_POWER_BASE", 12000), // team power needed for the 1st rebirth
-    REBIRTH_POWER_GROWTH: num("REBIRTH_POWER_GROWTH", 1.3), // each further rebirth needs this much more power
-    REBIRTH_MAX: num("REBIRTH_MAX", 10), // 0 = no limit
+    REBIRTH_POWER_STEP: num("REBIRTH_POWER_STEP", 0.2), // power target = BASE x (1 + rebirths x STEP) ^ EXP: it keeps rising forever, but slowly (no wall like x1.3 per rebirth)
+    REBIRTH_POWER_EXP: num("REBIRTH_POWER_EXP", 1.5),
+    REBIRTH_POWER_BONUS: num("REBIRTH_POWER_BONUS", 0.02), // every rebirth also gives all heroes this much extra ATK and HP (0.02 = +2%), so the team keeps up with the target. 0 = off
+    REBIRTH_MAX: num("REBIRTH_MAX", 0), // 0 = no limit (infinite rebirths)
     REBIRTH_GOLD_BONUS: num("REBIRTH_GOLD_BONUS", 0.25), // +25% gold per rebirth (adds up: rebirth 3 = x1.75)
     REBIRTH_GEM_BONUS: num("REBIRTH_GEM_BONUS", 0.05),
     REBIRTH_XP_BONUS: num("REBIRTH_XP_BONUS", 0.25),
@@ -141,7 +191,8 @@ export const CFG = {
     ITEM_LEVEL_BONUS: num("ITEM_LEVEL_BONUS", 0.02), // every item level adds this share of the item's bonus (0.02 = +2% per level, so level 50 = almost double)
     ITEM_LEVEL_COST_MULT: num("ITEM_LEVEL_COST_MULT", 1.5), // an item level costs this many times a hero level (1.5 = 50% more), scaled by the item's bonuses
     ITEM_SELL_PCT: num("ITEM_SELL_PCT", 0.5), // selling gives back this share of what you paid for the item and of the gold you put into its levels    ITEM_DROP_WAVE: num("ITEM_DROP_WAVE", 0.2), // chance that clearing a normal wave drops an item (0 - 1)
-    ITEM_DROP_BOSS: num("ITEM_DROP_BOSS", 2), // items dropped by a boss wave
+    ITEM_DROP_BOSS: num("ITEM_DROP_BOSS", 1), // items a boss wave can drop (each one is rolled separately)
+    ITEM_DROP_BOSS_CHANCE: num("ITEM_DROP_BOSS_CHANCE", 0.5), // chance of every boss item to really drop (0.5 = 50 / 50)_BOSS: num("ITEM_DROP_BOSS", 2), // items dropped by a boss wave
     ITEM_DROP_WEIGHTS: json("ITEM_DROP_WEIGHTS", {
         C: 40,
         UC: 30,
@@ -170,7 +221,12 @@ export const CFG = {
     SHOP_MINUTES: num("SHOP_MINUTES", 5), // the stock refreshes by itself this often (kept by timestamp, so it also runs while the game is closed)
     SHOP_SIZE: num("SHOP_SIZE", 6), // items per stock
     SHOP_PITY: num("SHOP_PITY", 50), // every this many refreshes without a SSSR+ item, the next stock holds one
-    SHOP_REFRESH_PCT: num("SHOP_REFRESH_PCT", 0.5), // a manual refresh costs this share of your gems
+    SHOP_REFRESH_MIN: num("SHOP_REFRESH_MIN", 500),
+    SHOP_REFRESH_START: num("SHOP_REFRESH_START", 1000),
+    SHOP_REFRESH_GROW: num("SHOP_REFRESH_GROW", 0.125),
+    SHOP_REFRESH_MAX: num("SHOP_REFRESH_MAX", 2500),
+    SHOP_REFRESH_STEP: num("SHOP_REFRESH_STEP", 0.25),
+    SHOP_REFRESH_ROUND: num("SHOP_REFRESH_ROUND", 50),
     ITEM_PRICE: json("ITEM_PRICE", {
         C: ["gold", 500],
         UC: ["gold", 1500],

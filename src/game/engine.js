@@ -11,7 +11,7 @@ import {
     STYLE_OF,
     worldOf,
     FOE_TIERS,
-    SKILLS_OF_GRID,
+    skillsForGrid,
     BOSS_SKILLS,
     foeSkill,
 } from "./data.js";
@@ -196,23 +196,22 @@ const makeFoeSkill = (def, speed) => {
 };
 
 // chance of an ELITE / CHAMPION grows with the wave, up to a limit (see the ELITE_* / CHAMP_* values in .env)
+// the tier of a regular enemy: the "typical" tier climbs with the wave (ENEMY_TIER_WAVES), the neighbours are possible too (ENEMY_TIER_SPREAD)
 export function rollFoeTier(wave, rng = Math.random) {
-    const champ =
-        wave < CFG.CHAMP_START_WAVE
-            ? 0
-            : Math.min(
-                  CFG.CHAMP_MAX_CHANCE,
-                  0.05 + (wave - CFG.CHAMP_START_WAVE) * 0.02,
-              );
-    const elite =
-        wave < CFG.ELITE_START_WAVE
-            ? 0
-            : Math.min(
-                  CFG.ELITE_MAX_CHANCE,
-                  0.1 + (wave - CFG.ELITE_START_WAVE) * 0.04,
-              );
-    const r = rng();
-    return r < champ ? "champion" : r < champ + elite ? "elite" : "grunt";
+    const centre = Math.min(
+        TIERS.length - 1,
+        (wave - 1) / Math.max(1, CFG.ENEMY_TIER_WAVES),
+    );
+    const sd = Math.max(0.2, CFG.ENEMY_TIER_SPREAD);
+    const w = TIERS.map((_, i) =>
+        Math.exp(-((i - centre) ** 2) / (2 * sd * sd)),
+    );
+    let r = rng() * w.reduce((a, x) => a + x, 0);
+    for (let i = 0; i < w.length; i++) {
+        r -= w[i];
+        if (r <= 0) return TIERS[i];
+    }
+    return TIERS[0];
 }
 
 function spawnWave(b) {
@@ -221,6 +220,15 @@ function spawnWave(b) {
     if (isBossWave(w)) {
         const idx = worldOf(w) % BOSSES.length; // each world has its own boss
         const st = enemyStats(w, true);
+        const bt =
+                (CFG.BOSS_TIERS &&
+                    CFG.BOSS_TIERS[Math.min(idx, CFG.BOSS_TIERS.length - 1)]) ||
+                "SR",
+            BT = FOE_TIERS[bt] || FOE_TIERS.SR;
+        const sh = CFG.ENEMY_TIER_BOSS_SHARE,
+            shared = (m) => 1 + (m - 1) * sh; // a boss only gets a share of its tier's multipliers
+        st.hp = Math.max(1, Math.round(st.hp * shared(BT.hp)));
+        st.atk = Math.round(st.atk * shared(BT.atk));
         const skills = BOSS_SKILLS[idx % BOSS_SKILLS.length].map(([k, n]) =>
             makeFoeSkill(foeSkill(k, n), 0.8),
         );
@@ -231,7 +239,7 @@ function spawnWave(b) {
             def: BOSSES[idx],
             name: BOSSES[idx].name,
             boss: true,
-            tier: "boss",
+            tier: bt,
             reward: 1,
             sizeK: 1,
             maxHp: st.hp,
@@ -255,9 +263,9 @@ function spawnWave(b) {
             const st = enemyStats(w, false);
             const tier = rollFoeTier(w),
                 T = FOE_TIERS[tier];
-            const skills = (SKILLS_OF_GRID[ENEMIES[key].grid] || [])
-                .slice(0, T.skills)
-                .map((k) => makeFoeSkill(foeSkill(k), 1));
+            const skills = skillsForGrid(ENEMIES[key].grid, T.skills).map((k) =>
+                makeFoeSkill(foeSkill(k), 1),
+            );
             b.enemies.push({
                 ...baseUnit(ENEMY_SLOTS[i]),
                 side: "enemy",
