@@ -2,7 +2,10 @@ import { heroSprite, enemySprite } from "../game/sprites.js";
 import { poseOf, hopOf, isBossWave } from "../game/engine.js";
 import { Victory, Defeat } from "./Fx.jsx";
 import { background, THEMES, biomeOf } from "../game/bg.js";
+import { BUFF_LABEL } from "../game/balance.js";
 import { RARITY, STYLE_OF, FOE_TIERS } from "../game/data.js";
+
+const BUFF_STATS = ["atk", "def", "spd", "crit"];
 
 // display scale per monster body, [normal, boss]: the giant is the biggest, then the oni, then the slime
 const ENEMY_SCALE = {
@@ -45,7 +48,7 @@ export default function Battle({
         (f) => f.fx === "finale" && f.last && now - f.born < 260,
     );
     const shake = effects.some(
-        (f) => f.fx && f.fx !== "heal" && now - f.born < 300,
+        (f) => f.fx && f.fx !== "heal" && f.fx !== "buff" && now - f.born < 300,
     );
     return (
         <div
@@ -117,6 +120,20 @@ export default function Battle({
                             </>
                         )}
                         <Bar value={u.hp} max={u.maxHp} color="#5bd65b" />
+                        {BUFF_STATS.some(
+                            (s) => u.buffs[s] && u.buffs[s].t > 0,
+                        ) &&
+                            !u.dead && (
+                                <div className="buff-row">
+                                    {BUFF_STATS.filter(
+                                        (s) => u.buffs[s] && u.buffs[s].t > 0,
+                                    ).map((s) => (
+                                        <i key={s} className={`bf bf-${s}`}>
+                                            ▲{BUFF_LABEL[s]}
+                                        </i>
+                                    ))}
+                                </div>
+                            )}
                         <img
                             className="px"
                             src={heroSprite(u.hero, poseOf(u, b.time))}
@@ -170,7 +187,7 @@ export default function Battle({
                         {e.skills &&
                             e.skills.length > 0 &&
                             !e.dead &&
-                            (e.boss || e.tier === "champion") && (
+                            (e.boss || e.skills.length >= 2) && (
                                 <div className="foe-skills">
                                     {e.skills.map((s) => (
                                         <span

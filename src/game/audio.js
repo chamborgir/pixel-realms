@@ -18,6 +18,8 @@ const SCALES = {
     phrygDom: [0, 1, 4, 5, 7, 8, 10],
     harmMinor: [0, 2, 3, 5, 7, 8, 11],
     hirajoshi: [0, 2, 3, 7, 8],
+    dorian: [0, 2, 3, 5, 7, 9, 10],
+    wholeTone: [0, 2, 4, 6, 8, 10],
 };
 
 // bpm, root (midi note), scale, prog (scale degrees of the 4 chords), pad/arp/lead/bass volumes, drums 0 none / 1 light / 2 driving
@@ -177,10 +179,62 @@ const BASE = {
         drums: 2,
         seed: 16,
     }, // Volcano Core
+    w7: {
+        bpm: 92,
+        root: 52,
+        scale: "dorian",
+        prog: [0, 3, 5, 4],
+        pad: 0.06,
+        arp: 0.05,
+        arpEvery: 2,
+        arpType: "sine",
+        lead: "triangle",
+        leadVol: 0.1,
+        density: 0.45,
+        bass: "triangle",
+        bassVol: 0.15,
+        drums: 1,
+        dv: 0.6,
+        seed: 17,
+    }, // Crystal Caverns
+    w8: {
+        bpm: 78,
+        root: 46,
+        scale: "wholeTone",
+        prog: [0, 2, 4, 1],
+        pad: 0.08,
+        arp: 0.04,
+        arpEvery: 4,
+        arpType: "sine",
+        lead: "sine",
+        leadVol: 0.11,
+        density: 0.35,
+        bass: "sine",
+        bassVol: 0.17,
+        drums: 0,
+        seed: 18,
+    }, // Sunken Abyss
+    w9: {
+        bpm: 144,
+        root: 43,
+        scale: "phrygDom",
+        prog: [0, 1, 5, 4],
+        pad: 0.03,
+        arp: 0.04,
+        arpEvery: 2,
+        arpType: "square",
+        lead: "sawtooth",
+        leadVol: 0.08,
+        density: 0.8,
+        bass: "sawtooth",
+        bassVol: 0.15,
+        drums: 2,
+        seed: 19,
+    }, // Void Citadel
 };
 export const TRACK_IDS = [
     ...Object.keys(BASE),
-    ...[0, 1, 2, 3, 4, 5, 6].map((i) => `boss${i}`),
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `boss${i}`),
 ];
 
 // a boss track is the world's track played faster, with driving drums and a busier lead

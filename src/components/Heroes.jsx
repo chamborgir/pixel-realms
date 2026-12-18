@@ -14,6 +14,7 @@ import { gearedOwned, gearBonus } from "../game/items.js";
 import { GearPanel, ItemPicker } from "./Gear.jsx";
 import { Bag, ItemIndex } from "./Items.jsx";
 import FoeIndex from "./FoeIndex.jsx";
+import { BUFF_LABEL } from "../game/balance.js";
 
 const ORDER = Object.fromEntries([...TIERS].reverse().map((t, i) => [t, i])); // best tier first
 const FKEYS = Object.keys(FACTIONS);
@@ -24,6 +25,8 @@ const ULT_TEXT = {
     heal: (m) => `Heals the team 35% and hits every enemy for ${m}x ATK`,
     finale: (m, d) =>
         `Hits every enemy ${d.hits} times for ${m}x ATK in total, and time stands still while it plays`,
+    buff: (m, d) =>
+        `Team buff: the whole team gets +${Math.round(d.pct * 100)}% ${BUFF_LABEL[d.stat]} for ${Math.round(d.dur / 1000)}s (no damage)`,
 };
 const SKILL_TITLE = ["SKILL I", "SKILL II", "ULTIMATE"];
 

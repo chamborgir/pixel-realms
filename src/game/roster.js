@@ -3,6 +3,8 @@
 // hero always looks the same, and saves (which only store ids) keep working. To add heroes later, append names at
 // the END of a list; to rebalance, edit the tables below. All names and designs are original.
 
+import { buffValues } from "./balance.js";
+
 // ---- who exists: names per faction and tier (tier counts + the 9 hand-made heroes = 1 / 3 / 5 / 8 / 10 / 10 / 10) ----
 const NAMES = {
     ninja: {
@@ -209,6 +211,26 @@ const ULT_SUF = {
     heal: ["Bloom", "Blessing", "Rally", "Aura", "Mending", "Chant"],
 };
 const ULT_MULT = { aoe: [4.5, 7], single: [9, 15], heal: [2, 3.5] };
+// TEAM BUFF heroes: some heroes (not healers) get a buff for the whole team as their first special instead of an attack.
+// Chosen from the hero id, not from the random generator, so no other look or stat of any hero changes.
+const BUFF_CHANCE = { tank: 0.32, bal: 0.3, fury: 0.08 }; // share of the heroes of each role
+const BUFF_STATS = {
+    ninja: ["spd", "crit", "atk"],
+    legion: ["def", "atk", "def"],
+    ki: ["atk", "crit", "spd"],
+}; // what each faction tends to boost
+const BUFF_SUF = {
+    atk: ["Warcry", "Oath", "Fury", "Banner"],
+    def: ["Bulwark", "Aegis", "Ward", "Bastion"],
+    spd: ["Tailwind", "Haste", "Flurry", "Windstep"],
+    crit: ["Focus", "Insight", "Edge", "Clarity"],
+};
+const idFrac = (id, salt) => {
+    let h = 2166136261 ^ salt;
+    for (let i = 0; i < id.length; i++)
+        h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+    return ((h >>> 0) % 10007) / 10007;
+};
 // SSSR heroes get a second, stronger special (bar 2) of the other kind; SSSR+ heroes also get a finale on bar 3
 const ULT2_MULT = { aoe: [9, 13], single: [18, 26] };
 const ULT2_SUF = [
@@ -392,6 +414,7 @@ function makeHero(faction, rarity, alias, index) {
     if (faction === "legion" || tier >= 5 || r() < 0.25) look.cloak = true;
     if (tier >= 4)
         look.aura = tier === 6 ? "#fff4c9" : tier === 5 ? "#ff6b6b" : A; // SSR and above glow: SSSR soft red, SSSR+ pale gold (the rainbow glow is added by the css)
+
     // special skill
     const odds = ULT_ODDS[role];
     const x = r();
@@ -404,6 +427,19 @@ function makeHero(faction, rarity, alias, index) {
         type,
         mult,
     };
+    if (type !== "heal" && idFrac(id, 1) < BUFF_CHANCE[role]) {
+        // this hero is a team buffer
+        const stat = BUFF_STATS[faction][Math.floor(idFrac(id, 2) * 3)];
+        const v = buffValues(stat, tier);
+        Object.assign(ult, {
+            name: `${ult.name.split(" ")[0]} ${BUFF_SUF[stat][Math.floor(idFrac(id, 3) * 4)]}`,
+            type: "buff",
+            stat,
+            pct: v.pct,
+            dur: v.dur,
+        });
+        delete ult.mult;
+    }
 
     const title =
         rarity === "SSSR+"
@@ -411,7 +447,7 @@ function makeHero(faction, rarity, alias, index) {
             : `${pick(r, ADJ[rarity])} ${pick(r, ROLES[faction])}`;
     const hero = { id, title, alias, faction, rarity, role, ult, look };
     if (tier >= 5) {
-        const t2 = type === "aoe" ? "single" : "aoe";
+        const t2 = ult.type === "aoe" ? "single" : "aoe";
         const [a0, a1] = ULT2_MULT[t2];
         hero.ult2 = {
             name: `${pick(r, ULT_PRE[faction])} ${pick(r, ULT2_SUF)}`,

@@ -293,7 +293,8 @@ export default function App() {
             if (e.type === "ultFx") {
                 if (e.fx === "aoe") audio.sfx("ultAoe");
                 else if (e.fx === "slam") audio.sfx("ultSlam");
-                else if (e.fx === "heal") audio.sfx("ultHeal");
+                else if (e.fx === "heal" || e.fx === "buff")
+                    audio.sfx("ultHeal");
                 else if (e.fx === "finale" && e.last) audio.sfx("ultFinale");
             }
             if (e.type === "waveStart" && e.boss) audio.sfx("bossAppear");

@@ -2,7 +2,7 @@
 // reads battle state to draw, and drains battle.events for rewards/effects.
 // Melee: every attack is dash -> strike (wind-up, impact) -> hop back.
 import { CFG } from "./config.js";
-import { foeMods, bossMods } from "./balance.js";
+import { foeMods, bossMods, BUFF_LABEL } from "./balance.js";
 import {
     heroById,
     ENEMIES,
@@ -79,10 +79,12 @@ export const BOSS_SLOT = { x: 76, y: 82 };
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const lerp = (a, b, k) => a + (b - a) * k;
+// a number from the config, or the default when the config line is missing or not a number (a missing line must never turn stats into NaN)
 const cfgNum = (v, d) =>
     v === undefined || v === null || v === "" || !Number.isFinite(Number(v))
         ? d
         : Number(v);
+
 // ---------- stats ----------
 // AUTO modes: 'off' = tap the hero cards yourself and press NEXT WAVE, 'skill' = special skills fire by themselves,
 // 'full' = skills fire by themselves AND the next wave starts by itself. (true / false from old saves still work.)
@@ -171,7 +173,8 @@ const baseUnit = (slot) => ({
     hitT: 0,
     ultQueued: 0,
     stun: 0,
-    guard: 0, // ultQueued: 0 = none, otherwise skill slot + 1
+    guard: 0,
+    buffs: {}, // ultQueued: 0 = none, otherwise skill slot + 1; buffs = team buffs { atk: { pct, t } } (t = ms left)
 });
 
 function makeHeroUnit(heroId, prog, i) {
@@ -199,12 +202,11 @@ const makeFoeSkill = (def, speed) => {
     return { def, cd, t: rand(cd * 0.35, cd * 0.8) };
 };
 
-// chance of an ELITE / CHAMPION grows with the wave, up to a limit (see the ELITE_* / CHAMP_* values in .env)
 // the tier of a regular enemy: the "typical" tier climbs with the wave (ENEMY_TIER_WAVES), the neighbours are possible too (ENEMY_TIER_SPREAD)
 export function rollFoeTier(wave, rng = Math.random) {
     const centre = Math.min(
         TIERS.length - 1,
-        (wave - 1) / Math.max(1, CFG.ENEMY_TIER_WAVES),
+        (wave - 1) / Math.max(1, cfgNum(CFG.ENEMY_TIER_WAVES, 15)),
     );
     const sd = Math.max(0.2, cfgNum(CFG.ENEMY_TIER_SPREAD, 0.7));
     const w = TIERS.map((_, i) =>
@@ -317,8 +319,9 @@ export function createBattle({
     const b = {
         wave,
         auto,
+        target,
         mult,
-        time: 0, // target: 'focus' = every hero hits the same enemy, 'random' = each hero picks its own
+        time: 0, // mult: { gold, gems, xp } reward multipliers (rebirth) // target: 'focus' = every hero hits the same enemy, 'random' = each hero picks its own
         heroes: team
             .slice(0, MAX_TEAM)
             .map((id, i) =>
@@ -366,11 +369,26 @@ const fxColor = (u) =>
 // ---------- combat ----------
 const alive = (list) => list.filter((u) => !u.dead);
 
+// team buffs: a bonus of a stat that is on for `t` more milliseconds; a new buff of the same stat replaces a weaker or older one
+const buffOf = (u, stat) =>
+    u.buffs && u.buffs[stat] && u.buffs[stat].t > 0 ? u.buffs[stat].pct : 0;
+const atkOf = (u) => u.atk * (1 + buffOf(u, "atk"));
+function giveBuff(u, stat, pct, dur) {
+    const cur = u.buffs[stat];
+    u.buffs[stat] = {
+        pct: cur && cur.t > 0 ? Math.max(cur.pct, pct) : pct,
+        t: dur,
+    };
+}
+
 function damage(b, target, amount, crit, source) {
     if (target.dead) return;
     if (!Number.isFinite(amount)) amount = 1; // safety net: a bad number can never turn anybody's HP into NaN
     if (target.guard > 0) amount *= 0.5; // HARDENED: half damage while the guard lasts
-    if (target.side === "hero" && target.def) amount *= 1 - target.def;
+    if (target.side === "hero") {
+        const red = Math.min(0.8, (target.def || 0) + buffOf(target, "def"));
+        if (red > 0) amount *= 1 - red;
+    } // gear + team buff damage reduction (never more than 80%) // gear: DEF = share of the damage a hero shrugs off (enemies keep their own definition object in .def, so never use it as a number)
     const dmg = Math.max(1, Math.round(amount));
     target.hp -= dmg;
     target.hitT = 220;
@@ -490,8 +508,9 @@ function landHit(b, u) {
     }
     if (u.act.ult) return landUlt(b, u);
     if (t.dead) return;
-    const crit = Math.random() < (u.crit ?? 0.15);
-    damage(b, t, u.atk * rand(0.9, 1.1) * (crit ? 1.8 : 1), crit, u.id);
+    const crit =
+        Math.random() < Math.min(1, (u.crit ?? 0.15) + buffOf(u, "crit"));
+    damage(b, t, atkOf(u) * rand(0.9, 1.1) * (crit ? 1.8 : 1), crit, u.id);
     b.events.push({
         type: "impact",
         x: t.x,
@@ -574,7 +593,7 @@ function finaleHit(b, u, def, i) {
     if (i === 0)
         b.events.push({ type: "ultHit", id: u.id, name: def.name, color });
     alive(b.enemies).forEach((e) => {
-        damage(b, e, u.atk * per * rand(0.95, 1.05), true, u.id);
+        damage(b, e, atkOf(u) * per * rand(0.95, 1.05), true, u.id);
         b.events.push({ type: "impact", x: e.x, y: e.y, color, big: true });
         b.events.push({
             type: "ultFx",
@@ -596,6 +615,32 @@ function landUlt(b, u) {
     const foes = alive(b.enemies);
     const color = fxColor(u);
     b.events.push({ type: "ultHit", id: u.id, name, color });
+    if (type === "buff") {
+        // TEAM BUFF: no damage, the whole team gets a bonus for a few seconds
+        const stat = def.stat,
+            pct = def.pct,
+            dur = def.dur;
+        alive(b.heroes).forEach((h) => {
+            giveBuff(h, stat, pct, dur);
+            b.events.push({
+                type: "ultFx",
+                fx: "buff",
+                x: h.x,
+                y: h.y,
+                color,
+                life: 900,
+                style: fxStyle(u),
+            });
+            b.events.push({
+                type: "text",
+                x: h.x,
+                y: h.y - 34,
+                text: `${BUFF_LABEL[stat]} +${Math.round(pct * 100)}%`,
+                color,
+            });
+        });
+        return;
+    }
     if (type === "aoe")
         b.events.push({
             type: "ultFx",
@@ -607,7 +652,7 @@ function landUlt(b, u) {
         });
     if (type === "aoe")
         foes.forEach((e) => {
-            damage(b, e, u.atk * mult, true, u.id);
+            damage(b, e, atkOf(u) * mult, true, u.id);
             b.events.push({ type: "impact", x: e.x, y: e.y, color, big: true });
         });
     if (type === "single" && foes.length) {
@@ -620,7 +665,7 @@ function landUlt(b, u) {
             color,
             style: fxStyle(u),
         });
-        damage(b, t, u.atk * mult, true, u.id);
+        damage(b, t, atkOf(u) * mult, true, u.id);
         b.events.push({ type: "impact", x: t.x, y: t.y, color, big: true });
     }
     if (type === "heal") {
@@ -637,7 +682,7 @@ function landUlt(b, u) {
                 style: fxStyle(u),
             });
         });
-        foes.forEach((e) => damage(b, e, u.atk * mult, false, u.id));
+        foes.forEach((e) => damage(b, e, atkOf(u) * mult, false, u.id));
     }
 }
 
@@ -666,6 +711,7 @@ export const readySlot = (u) =>
 
 function updateUnit(b, u, dt, foes) {
     u.hitT = Math.max(0, u.hitT - dt);
+    for (const k in u.buffs) if (u.buffs[k].t > 0) u.buffs[k].t -= dt; // team buffs run out
     if (u.dead) return;
     if (u.guard > 0) u.guard = Math.max(0, u.guard - dt);
     if (u.skills) for (const s of u.skills) s.t = Math.max(0, s.t - dt);
@@ -692,7 +738,7 @@ function updateUnit(b, u, dt, foes) {
             });
             return;
         }
-        u.cd -= dt;
+        u.cd -= dt * (1 + buffOf(u, "spd")); // a speed buff makes the attack timer run faster
         if (u.cd <= 0 && foes.length) {
             u.cd = u.spd;
             const ready =
@@ -839,7 +885,8 @@ function nextWave(b, cleared) {
         h.x = h.hx;
         h.y = h.hy;
         h.ultQueued = false;
-    });
+        h.buffs = {};
+    }); // buffs end with the wave
     if (cleared) {
         b.wave += 1;
         b.heroes.forEach((h) => {
@@ -878,7 +925,13 @@ export function step(b, dt) {
             updateUnit(b, u, dt, alive(b.enemies));
             if (autoSkill(b) && !u.dead) {
                 const k = readySlot(u);
-                if (k >= 0) castUlt(b, u.id, k);
+                const d = k >= 0 ? skillDef(u.hero, k) : null;
+                const running =
+                    d &&
+                    d.type === "buff" &&
+                    u.buffs[d.stat] &&
+                    u.buffs[d.stat].t > d.dur * 0.4; // auto play does not recast a buff that is still running
+                if (k >= 0 && !running) castUlt(b, u.id, k);
             }
         }
         if (!frozen)

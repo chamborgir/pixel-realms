@@ -795,3 +795,13 @@ button.itc:hover { background: #2e2960; transform: translateY(-2px); }
 .foe-s b { font-size: 8px; color: var(--c, #fff); }
 .foe-s small { font-size: 7px; line-height: 1.6; color: #cfd2ff; }
 @media (max-width: 520px) { .foe-grid { grid-template-columns: 1fr; } .htabs.subtabs .tab { font-size: 7px; padding: 7px 2px; } }
+
+/* =====================  v18: team buff skills  ===================== */
+.ultfx.buff { width: 110px; height: 110px; margin: -80px 0 0 -55px; border: 4px solid var(--c); border-radius: 50%; box-shadow: 0 0 18px var(--c), inset 0 0 14px var(--c); animation: buffRing .9s ease-out forwards; pointer-events: none; }
+.ultfx.buff::before { content: '▲ ▲ ▲'; position: absolute; left: 0; right: 0; top: 18%; text-align: center; font-size: 14px; letter-spacing: 6px; color: #fff; text-shadow: 0 0 8px var(--c), 2px 2px 0 #000; animation: buffArrows .9s ease-out forwards; }
+@keyframes buffRing { from { transform: translateY(24px) scale(.5); opacity: 1; } to { transform: translateY(-26px) scale(1.25); opacity: 0; } }
+@keyframes buffArrows { from { transform: translateY(14px); opacity: 1; } to { transform: translateY(-30px); opacity: 0; } }
+.buff-row { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); display: flex; gap: 3px; z-index: 5; pointer-events: none; }
+.buff-row .bf { font-style: normal; font-size: 7px; line-height: 1; padding: 2px 3px; color: #000; border: 2px solid #000; white-space: nowrap; animation: bfPulse 1s ease-in-out infinite; }
+.bf-atk { background: #ff8a5c; } .bf-def { background: #7fd3ff; } .bf-spd { background: #fff36b; } .bf-crit { background: #ff7de9; }
+@keyframes bfPulse { 50% { transform: translateY(-2px); } }

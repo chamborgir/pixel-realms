@@ -1,7 +1,6 @@
 import { GENERATED } from "./roster.js";
 import { CFG } from "./config.js";
 import { balanceUlt, balanceSpd } from "./balance.js";
-
 // Original heroes in three fighting styles. All names and designs are original.
 export const FACTIONS = {
     ninja: { name: "Shinobi Clan", color: "#ff8a3d", proj: "shuriken" },
@@ -260,7 +259,13 @@ export const RAW_HEROES = [
         hp: 460,
         atk: 34,
         spd: 1000,
-        ult: { name: "Thunder Lance", type: "aoe", mult: 6 },
+        ult: {
+            name: "Iron Banner",
+            type: "buff",
+            stat: "def",
+            pct: 0.2,
+            dur: 7000,
+        },
         look: {
             head: "pony",
             weapon: "lance",
@@ -396,7 +401,7 @@ export const RAW_HEROES = [
 // ---------- worlds ----------
 // A new world every 10 waves (the 10th wave of each world is its boss). After the last world the cycle starts again,
 // with the monsters keeping their growing stats. The look of each world is drawn in bg.js (same order).
-export const WORLD_COUNT = 7;
+export const WORLD_COUNT = 10;
 export const worldOf = (wave) =>
     Math.floor((Math.max(1, wave) - 1) / 10) % WORLD_COUNT;
 // 0 Ember Village, 1 Great Wall, 2 Sky Arena, 3 Frozen Peaks, 4 Haunted Marsh, 5 Crimson Dunes, 6 Volcano Core
@@ -617,6 +622,161 @@ export const ENEMIES = {
             C: "#1a0f12",
         },
     },
+    // ----- world 8: Crystal Caverns (waves 71 - 80) -----
+    crystalgloop: {
+        name: "Crystal Gloop",
+        grid: "slime",
+        worlds: [7],
+        pal: { G: "#d58bff", g: "#8a3fc8", Y: "#ffffff" },
+    },
+    geodegolem: {
+        name: "Geode Golem",
+        grid: "giant",
+        worlds: [7],
+        pal: { G: "#7a6a9a", g: "#4a3e68", Y: "#7dffea" },
+    },
+    cavestalker: {
+        name: "Cave Stalker",
+        grid: "wolf",
+        worlds: [7],
+        pal: {
+            G: "#5c4d7a",
+            g: "#362d4f",
+            Y: "#7dffea",
+            W: "#e0d4ff",
+            C: "#241c38",
+        },
+    },
+    gemwisp: {
+        name: "Gem Wisp",
+        grid: "wisp",
+        worlds: [7],
+        pal: { G: "#7dffea", g: "#2ec2b0", Y: "#ffffff" },
+    },
+    crystalguard: {
+        name: "Crystal Guard",
+        grid: "samurai",
+        worlds: [7],
+        pal: {
+            G: "#9aa6d8",
+            g: "#5a64a0",
+            Y: "#ff7de9",
+            W: "#f0f4ff",
+            C: "#3a2f66",
+        },
+    },
+
+    // ----- world 9: Sunken Abyss (waves 81 - 90) -----
+    tidejelly: {
+        name: "Tide Jelly",
+        grid: "slime",
+        worlds: [8],
+        pal: { G: "#5cd6ff", g: "#2a8ab8", Y: "#0b2a4a" },
+    },
+    anglerhound: {
+        name: "Angler Hound",
+        grid: "wolf",
+        worlds: [8],
+        pal: {
+            G: "#1f4a7a",
+            g: "#0e2848",
+            Y: "#7dffb0",
+            W: "#bfe8ff",
+            C: "#0a1a30",
+        },
+    },
+    drownedknight: {
+        name: "Drowned Knight",
+        grid: "samurai",
+        worlds: [8],
+        pal: {
+            G: "#3d7f92",
+            g: "#1f4a5a",
+            Y: "#c8fff0",
+            W: "#d8f4f0",
+            C: "#16303c",
+        },
+    },
+    reefbrute: {
+        name: "Reef Brute",
+        grid: "giant",
+        worlds: [8],
+        pal: { G: "#c96a4a", g: "#7a3a2a", Y: "#ffe14d" },
+    },
+    lanternwisp: {
+        name: "Lantern Wisp",
+        grid: "wisp",
+        worlds: [8],
+        pal: { G: "#4affd8", g: "#16907c", Y: "#e8fff8" },
+    },
+    drownedoni: {
+        name: "Drowned Oni",
+        grid: "oni",
+        worlds: [8],
+        pal: {
+            G: "#2f8a8a",
+            g: "#1a5656",
+            Y: "#ffe066",
+            W: "#d8f4f0",
+            C: "#0f2a35",
+        },
+    },
+
+    // ----- world 10: Void Citadel (waves 91 - 100) -----
+    voidgloop: {
+        name: "Void Gloop",
+        grid: "slime",
+        worlds: [9],
+        pal: { G: "#3a2a6a", g: "#1a1038", Y: "#ff5ad1" },
+    },
+    riftstalker: {
+        name: "Rift Stalker",
+        grid: "wolf",
+        worlds: [9],
+        pal: {
+            G: "#2a1f4a",
+            g: "#120c26",
+            Y: "#ff5ad1",
+            W: "#e8c8ff",
+            C: "#5a2a8a",
+        },
+    },
+    voidknight: {
+        name: "Void Knight",
+        grid: "samurai",
+        worlds: [9],
+        pal: {
+            G: "#3b3366",
+            g: "#1c1838",
+            Y: "#ff5ad1",
+            W: "#d8d0ff",
+            C: "#0e0a20",
+        },
+    },
+    titanhusk: {
+        name: "Titan Husk",
+        grid: "giant",
+        worlds: [9],
+        pal: { G: "#4a4466", g: "#26223c", Y: "#b86bff" },
+    },
+    starwisp: {
+        name: "Star Wisp",
+        grid: "wisp",
+        worlds: [9],
+        pal: { G: "#fff4c9", g: "#e0b84a", Y: "#ffffff" },
+    },
+    voidoni: {
+        name: "Void Oni",
+        grid: "oni",
+        worlds: [9],
+        pal: {
+            G: "#6a2a9a",
+            g: "#381058",
+            Y: "#ff5ad1",
+            W: "#f0e0ff",
+            C: "#120820",
+        },
+    },
 };
 
 // every world has its own boss, in world order
@@ -677,17 +837,40 @@ export const BOSSES = [
         grid: "giant",
         pal: { G: "#a8341f", g: "#5a1710", Y: "#ffe14d", crown: true },
     },
+    {
+        name: "Geode Queen",
+        grid: "slime",
+        pal: { G: "#d58bff", g: "#8a3fc8", Y: "#7dffea", crown: true },
+    },
+    {
+        name: "Abyss Leviathan",
+        grid: "giant",
+        pal: { G: "#2f6f9a", g: "#16364f", Y: "#7dffb0", crown: true },
+    },
+    {
+        name: "Void Sovereign",
+        grid: "oni",
+        pal: {
+            G: "#5a1a8a",
+            g: "#2a0a48",
+            Y: "#ff5ad1",
+            W: "#ffd23f",
+            C: "#0a0414",
+            crown: true,
+        },
+    },
 ];
 
 // stats come from rarity + role; hand-made specials and speeds are pulled into their band (balance.js), so a new hero can never be far off its tier
 export const HEROES = [...RAW_HEROES, ...GENERATED].map((h) => {
     const st = statsFor(h.rarity, h.role);
+    const ti = TIERS.indexOf(h.rarity);
     const hero = {
         ...h,
         hp: st.hp,
         atk: st.atk,
         spd: balanceSpd(h.spd ?? st.spd, h.role),
-        ult: balanceUlt(h.ult),
+        ult: balanceUlt(h.ult, false, ti),
     };
     if (h.ult2) hero.ult2 = balanceUlt(h.ult2, true);
     return hero;
@@ -814,6 +997,21 @@ export const BOSS_SKILLS = [
         ["smash", "Magma Slam"],
         ["stun", "Molten Chains"],
     ], // Inferno Titan
+    [
+        ["guard", "Crystal Shell"],
+        ["sweep", "Shard Storm"],
+        ["stun", "Prism Gaze"],
+    ], // Geode Queen
+    [
+        ["drain", "Tidal Drain"],
+        ["smash", "Leviathan Crush"],
+        ["sweep", "Maelstrom"],
+    ], // Abyss Leviathan
+    [
+        ["smash", "Void Rend"],
+        ["rally", "Call of the Void"],
+        ["stun", "Gravity Lock"],
+    ], // Void Sovereign
 ];
 
 export const skillsForGrid = (grid, n) => {

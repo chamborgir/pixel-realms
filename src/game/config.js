@@ -172,6 +172,9 @@ export const CFG = {
         "SSSR",
         "SSSR",
         "SSSR+",
+        "SSSR+",
+        "SSSR+",
+        "SSSR+",
     ]),
     ENEMY_TIER_BOSS_SHARE: num("ENEMY_TIER_BOSS_SHARE", 0.3),
     ENEMY_SKILL_DMG_MULT: num("ENEMY_SKILL_DMG_MULT", 1), // 0.5 = enemy skills hit half as hard

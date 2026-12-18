@@ -65,6 +65,33 @@ export const THEMES = [
         ground: ["#2a1a1a", "#351f1f", "#1e1212"],
         rail: "#120808",
     },
+    {
+        name: "Crystal Caverns",
+        sky: ["#0a0618", "#150d2e", "#231545", "#34205e", "#4a2f80"],
+        far: "#1c1238",
+        mid: "#2a1c50",
+        win: "#7dffea",
+        ground: ["#2e2347", "#382b55", "#231a38"],
+        rail: "#150d2a",
+    },
+    {
+        name: "Sunken Abyss",
+        sky: ["#021226", "#03213f", "#06335a", "#0a4a78", "#1a6a9a"],
+        far: "#06304f",
+        mid: "#0b4468",
+        win: "#7dffd0",
+        ground: ["#2f5a6a", "#376878", "#264a58"],
+        rail: "#082a40",
+    },
+    {
+        name: "Void Citadel",
+        sky: ["#05020e", "#0c0620", "#160a38", "#241050", "#381868"],
+        far: "#140a2a",
+        mid: "#20103c",
+        win: "#ff5ad1",
+        ground: ["#1a1230", "#221840", "#120c24"],
+        rail: "#0a0618",
+    },
 ];
 export const biomeOf = worldOf; // same rule as the enemy pools (data.js)
 
@@ -274,6 +301,109 @@ export function background(wave) {
             rect(r() * W, 20 + r() * 90, 1, 1, "#ffb02e"); // embers
     }
 
+    // upside-down pixel triangle: base at the top (y), narrowing to the tip h pixels lower
+    const itri = (cx, top, h, w, col) => {
+        for (let i = 0; i < h; i++)
+            rect(
+                cx - (w * (h - i)) / h / 2,
+                top + i,
+                (w * (h - i)) / h + 1,
+                1,
+                col,
+            );
+    };
+
+    if (biome === 7) {
+        // Crystal Caverns: stalactites, glowing crystal clusters, floating motes
+        for (let i = 0; i < 12; i++) {
+            const x = 8 + i * 27 + r() * 10,
+                h = 22 + r() * 34;
+            itri(x, 0, h, 12 + r() * 8, t.far);
+            itri(x, 0, h * 0.6, 7, t.mid);
+        }
+        const cols = ["#b86bff", "#7dffea", "#ff7de9"];
+        for (let i = 0; i < 9; i++) {
+            const x = 14 + i * 36 + r() * 14,
+                k = cols[i % 3],
+                h = 22 + r() * 22;
+            tri(x, 118, h, 10, k);
+            tri(x + 8, 118, h * 0.7, 8, cols[(i + 1) % 3]);
+            tri(x - 7, 118, h * 0.5, 7, k);
+            rect(x, 118 - h + 4, 1, h * 0.5, "#ffffff");
+        }
+        for (let i = 0; i < 26; i++)
+            rect(r() * W, 20 + r() * 90, 1, 1, i % 2 ? "#7dffea" : "#ff7de9"); // motes
+        rect(0, 100, W, 14, "#4a2f8022");
+    }
+    if (biome === 8) {
+        // Sunken Abyss: sun rays, coral spires, kelp, bubbles
+        for (let i = 0; i < 5; i++) {
+            const x = 20 + i * 66 + r() * 20;
+            for (let k = 0; k < 90; k++)
+                rect(x + k * 0.5, k, 12 + k * 0.1, 1, "#7dd6ff14");
+        }
+        for (let i = 0; i < 6; i++) {
+            const x = 10 + i * 56 + r() * 14,
+                h = 30 + r() * 26;
+            tri(x, 118, h, 22, t.far);
+            tri(x + 10, 118, h * 0.7, 16, t.mid);
+        }
+        for (let i = 0; i < 9; i++) {
+            const x = 12 + i * 36 + r() * 12,
+                h = 26 + r() * 22;
+            for (let k = 0; k < h; k++)
+                rect(
+                    x + Math.sin(k / 5 + i) * 3,
+                    118 - k,
+                    3,
+                    1,
+                    i % 2 ? "#1f7a5a" : "#2a9a6a",
+                );
+        }
+        for (let i = 0; i < 5; i++) {
+            const x = 25 + i * 64 + r() * 20;
+            rect(x, 100, 8, 14, "#d9567a");
+            rect(x - 3, 96, 5, 10, "#ff8aa8");
+            rect(x + 7, 98, 5, 12, "#ff8aa8");
+        } // coral
+        for (let i = 0; i < 28; i++) {
+            const x = r() * W,
+                y = 10 + r() * 100;
+            rect(x, y, 2, 2, "#bfe8ff66");
+            rect(x + 1, y + 1, 1, 1, "#ffffff99");
+        } // bubbles
+    }
+    if (biome === 9) {
+        // Void Citadel: stars, a dark moon with a ring, floating towers, void cracks
+        for (let i = 0; i < 70; i++)
+            rect(r() * W, r() * 100, 1, 1, i % 5 ? "#ffffff" : "#ff9ae6");
+        c.fillStyle = "#0a0418";
+        c.beginPath();
+        c.arc(240, 52, 26, 0, 7);
+        c.fill();
+        c.strokeStyle = "#ff5ad1";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(240, 52, 38, 9, -0.3, 0, 7);
+        c.stroke();
+        for (let i = 0; i < 6; i++) {
+            const x = 16 + i * 54 + r() * 14,
+                base = 96 + r() * 14,
+                h = 34 + r() * 36;
+            rect(x, base - h, 18, h, t.mid);
+            rect(x - 3, base - h - 4, 24, 4, t.far);
+            rect(x + 6, base - h - 14, 6, 10, t.mid);
+            for (let wy = base - h + 6; wy < base - 8; wy += 9)
+                (rect(x + 5, wy, 3, 4, t.win), rect(x + 11, wy, 3, 4, t.win));
+            itri(x + 9, base, 10, 18, t.far);
+        } // floating base
+        for (let i = 0; i < 4; i++) {
+            const x = 40 + i * 78 + r() * 20;
+            rect(x, 70, 1, 44, "#ff5ad155");
+            rect(x - 1, 70, 3, 4, "#ff5ad1");
+        } // void rifts
+    }
+
     // fence
     rect(0, 112, W, 2, t.rail);
     rect(0, 117, W, 2, t.rail);
@@ -294,6 +424,20 @@ export function background(wave) {
     if (biome === 3)
         for (let i = 0; i < 18; i++)
             rect(r() * W, 122 + r() * 56, 3, 1, "#ffffff"); // snow drifts
+    if (biome === 7)
+        for (let i = 0; i < 16; i++) {
+            const x = r() * W,
+                y = 124 + r() * 50;
+            rect(x, y, 6, 1, "#7dffea66");
+            rect(x + 2, y - 1, 2, 1, "#b86bff88");
+        } // crystal glints
+    if (biome === 9)
+        for (let i = 0; i < 16; i++) {
+            const x = r() * W,
+                y = 124 + r() * 50;
+            rect(x, y, 10 + r() * 14, 1, "#ff5ad1");
+            rect(x + 3, y + 1, 5, 1, "#7a2a9a");
+        } // void cracks
 
     const url = cv.toDataURL();
     cache.set(biome, url);

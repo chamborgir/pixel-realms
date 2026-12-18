@@ -15,7 +15,51 @@ export const ULT_BAND = {
     heal2: [4, 7], // second special (bar 2, SSSR and above)
 };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-export function balanceUlt(def, second = false) {
+
+// TEAM BUFF specials: a buff skill gives the whole team a bonus for a few seconds and does no damage itself. pct = the bonus (0.2 = +20%).
+// The bonus grows with the hero's tier (tierIdx 0 = C ... 6 = SSSR+) inside the band of its stat; a buff of the same stat never stacks, the stronger one wins.
+export const BUFF_BAND = {
+    atk: [0.12, 0.3],
+    def: [0.1, 0.25],
+    spd: [0.12, 0.3],
+    crit: [0.1, 0.25],
+};
+export const BUFF_DUR = [6000, 8400]; // ms
+export const BUFF_LABEL = {
+    atk: "ATK",
+    def: "DEF",
+    spd: "SPEED",
+    crit: "CRIT",
+};
+export function buffValues(stat, tierIdx) {
+    const [lo, hi] = BUFF_BAND[stat] || BUFF_BAND.atk,
+        k = clamp(tierIdx, 0, 6) / 6;
+    return {
+        pct: Math.round((lo + (hi - lo) * k) * 100) / 100,
+        dur: Math.round(BUFF_DUR[0] + (BUFF_DUR[1] - BUFF_DUR[0]) * k),
+    };
+}
+export function balanceUlt(def, second = false, tierIdx = 3) {
+    if (def && def.type === "buff") {
+        // stat, bonus and length are always inside the bands, whatever the hero says
+        const stat = BUFF_BAND[def.stat] ? def.stat : "atk",
+            [lo, hi] = BUFF_BAND[stat];
+        const base = buffValues(stat, tierIdx);
+        return {
+            ...def,
+            stat,
+            pct: clamp(
+                Number.isFinite(Number(def.pct)) ? Number(def.pct) : base.pct,
+                lo,
+                hi,
+            ),
+            dur: clamp(
+                Number.isFinite(Number(def.dur)) ? Number(def.dur) : base.dur,
+                BUFF_DUR[0],
+                BUFF_DUR[1],
+            ),
+        };
+    }
     if (!def || !def.type || !ULT_BAND[def.type + (second ? "2" : "")])
         return def;
     const [lo, hi] = ULT_BAND[def.type + (second ? "2" : "")];
