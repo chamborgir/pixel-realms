@@ -2,6 +2,7 @@
 // reads battle state to draw, and drains battle.events for rewards/effects.
 // Melee: every attack is dash -> strike (wind-up, impact) -> hop back.
 import { CFG } from "./config.js";
+import { foeMods, bossMods } from "./balance.js";
 import {
     heroById,
     ENEMIES,
@@ -78,7 +79,10 @@ export const BOSS_SLOT = { x: 76, y: 82 };
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const lerp = (a, b, k) => a + (b - a) * k;
-
+const cfgNum = (v, d) =>
+    v === undefined || v === null || v === "" || !Number.isFinite(Number(v))
+        ? d
+        : Number(v);
 // ---------- stats ----------
 // AUTO modes: 'off' = tap the hero cards yourself and press NEXT WAVE, 'skill' = special skills fire by themselves,
 // 'full' = skills fire by themselves AND the next wave starts by itself. (true / false from old saves still work.)
@@ -118,17 +122,17 @@ export function heroStats(heroId, prog = { lvl: 1, stars: 1 }) {
 
 export function enemyStats(wave, boss) {
     const hp =
-        CFG.ENEMY_HP_BASE *
-        Math.pow(CFG.ENEMY_HP_GROWTH, wave - 1) *
-        CFG.ENEMY_HP_MULT;
+        cfgNum(CFG.ENEMY_HP_BASE, 70) *
+        Math.pow(cfgNum(CFG.ENEMY_HP_GROWTH, 1.17), wave - 1) *
+        cfgNum(CFG.ENEMY_HP_MULT, 1);
     const atk =
-        CFG.ENEMY_ATK_BASE *
-        Math.pow(CFG.ENEMY_ATK_GROWTH, wave - 1) *
-        CFG.ENEMY_ATK_MULT;
+        cfgNum(CFG.ENEMY_ATK_BASE, 7) *
+        Math.pow(cfgNum(CFG.ENEMY_ATK_GROWTH, 1.11), wave - 1) *
+        cfgNum(CFG.ENEMY_ATK_MULT, 1);
     return boss
         ? {
-              hp: Math.max(1, Math.round(hp * CFG.BOSS_HP_MULT)),
-              atk: Math.round(atk * CFG.BOSS_ATK_MULT),
+              hp: Math.max(1, Math.round(hp * cfgNum(CFG.BOSS_HP_MULT, 12))),
+              atk: Math.round(atk * cfgNum(CFG.BOSS_ATK_MULT, 2.5)),
               spd: 1500,
           }
         : { hp: Math.max(1, Math.round(hp)), atk: Math.round(atk), spd: 1800 };
@@ -202,7 +206,7 @@ export function rollFoeTier(wave, rng = Math.random) {
         TIERS.length - 1,
         (wave - 1) / Math.max(1, CFG.ENEMY_TIER_WAVES),
     );
-    const sd = Math.max(0.2, CFG.ENEMY_TIER_SPREAD);
+    const sd = Math.max(0.2, cfgNum(CFG.ENEMY_TIER_SPREAD, 0.7));
     const w = TIERS.map((_, i) =>
         Math.exp(-((i - centre) ** 2) / (2 * sd * sd)),
     );
@@ -220,12 +224,15 @@ function spawnWave(b) {
     if (isBossWave(w)) {
         const idx = worldOf(w) % BOSSES.length; // each world has its own boss
         const st = enemyStats(w, true);
+        const bm = bossMods(BOSSES, idx); // body-type role of the boss (average over all bosses = 1)
+        st.hp = Math.max(1, Math.round(st.hp * bm.hp));
+        st.atk = Math.round(st.atk * bm.atk);
         const bt =
                 (CFG.BOSS_TIERS &&
                     CFG.BOSS_TIERS[Math.min(idx, CFG.BOSS_TIERS.length - 1)]) ||
                 "SR",
             BT = FOE_TIERS[bt] || FOE_TIERS.SR;
-        const sh = CFG.ENEMY_TIER_BOSS_SHARE,
+        const sh = cfgNum(CFG.ENEMY_TIER_BOSS_SHARE, 0.3),
             shared = (m) => 1 + (m - 1) * sh; // a boss only gets a share of its tier's multipliers
         st.hp = Math.max(1, Math.round(st.hp * shared(BT.hp)));
         st.atk = Math.round(st.atk * shared(BT.atk));
@@ -260,7 +267,10 @@ function spawnWave(b) {
         ); // only this world's monsters
         for (let i = 0; i < count; i++) {
             const key = pick(keys);
-            const st = enemyStats(w, false);
+            const st = enemyStats(w, false),
+                fm = foeMods(ENEMIES, key, world); // role of this body type (average of the world = 1)
+            st.hp = st.hp * fm.hp;
+            st.atk = st.atk * fm.atk;
             const tier = rollFoeTier(w),
                 T = FOE_TIERS[tier];
             const skills = skillsForGrid(ENEMIES[key].grid, T.skills).map((k) =>
@@ -321,7 +331,12 @@ export function createBattle({
         phaseT: 0,
     };
     spawnWave(b);
-    b.events.push({ type: "waveStart", wave, boss: isBossWave(wave) });
+    b.events.push({
+        type: "waveStart",
+        wave,
+        boss: isBossWave(wave),
+        foes: b.enemies.map((x) => x.key),
+    });
     return b;
 }
 
@@ -353,6 +368,7 @@ const alive = (list) => list.filter((u) => !u.dead);
 
 function damage(b, target, amount, crit, source) {
     if (target.dead) return;
+    if (!Number.isFinite(amount)) amount = 1; // safety net: a bad number can never turn anybody's HP into NaN
     if (target.guard > 0) amount *= 0.5; // HARDENED: half damage while the guard lasts
     if (target.side === "hero" && target.def) amount *= 1 - target.def;
     const dmg = Math.max(1, Math.round(amount));
@@ -493,7 +509,7 @@ function landFoeSkill(b, u) {
         color = def.color;
     const heroes = alive(b.heroes);
     if (!heroes.length && def.type !== "guard" && def.type !== "rally") return;
-    const power = u.atk * CFG.ENEMY_SKILL_DMG_MULT * (def.mult || 1);
+    const power = u.atk * cfgNum(CFG.ENEMY_SKILL_DMG_MULT, 1) * (def.mult || 1);
     const target =
         u.act.target && !u.act.target.dead ? u.act.target : pick(heroes);
     const hit = (t, crit) => {
@@ -844,6 +860,7 @@ function nextWave(b, cleared) {
         type: "waveStart",
         wave: b.wave,
         boss: isBossWave(b.wave),
+        foes: b.enemies.map((x) => x.key),
     });
 }
 

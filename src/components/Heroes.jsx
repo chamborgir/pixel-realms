@@ -13,6 +13,7 @@ import {
 import { gearedOwned, gearBonus } from "../game/items.js";
 import { GearPanel, ItemPicker } from "./Gear.jsx";
 import { Bag, ItemIndex } from "./Items.jsx";
+import FoeIndex from "./FoeIndex.jsx";
 
 const ORDER = Object.fromEntries([...TIERS].reverse().map((t, i) => [t, i])); // best tier first
 const FKEYS = Object.keys(FACTIONS);
@@ -596,6 +597,7 @@ export default function Heroes({
                 )}
             </section>
         ));
+    const inIndex = tab === "index" || tab === "items" || tab === "foes";
 
     const head = (
         <>
@@ -610,28 +612,48 @@ export default function Heroes({
                 {[
                     ["mine", "MY HEROES"],
                     ["bag", "BAG"],
-                    ["index", "HERO INDEX"],
-                    ["items", "ITEM INDEX"],
+                    ["index", "INDEX"],
                 ].map(([k, label]) => (
                     <button
                         key={k}
-                        className={`tab ${tab === k ? "on" : ""}`}
-                        onClick={() => setTab(k)}
+                        className={`tab ${(k === "index" ? inIndex : tab === k) ? "on" : ""}`}
+                        onClick={() =>
+                            setTab(k === "index" && inIndex ? tab : k)
+                        }
                     >
                         {label}
                     </button>
                 ))}
             </div>
+            {inIndex && (
+                <div className="tabs htabs subtabs">
+                    {[
+                        ["index", "HEROES"],
+                        ["items", "ITEMS"],
+                        ["foes", "MONSTERS"],
+                    ].map(([k, label]) => (
+                        <button
+                            key={k}
+                            className={`tab ${tab === k ? "on" : ""}`}
+                            onClick={() => setTab(k)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            )}
         </>
     );
-    if (tab === "bag" || tab === "items") {
+    if (tab === "bag" || tab === "items" || tab === "foes") {
         return (
             <div className="screen">
                 {head}
                 {tab === "bag" ? (
                     <Bag save={save} gear={gear} />
-                ) : (
+                ) : tab === "items" ? (
                     <ItemIndex save={save} />
+                ) : (
+                    <FoeIndex save={save} />
                 )}
             </div>
         );

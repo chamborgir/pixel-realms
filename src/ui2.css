@@ -769,3 +769,29 @@ button.itc:hover { background: #2e2960; transform: translateY(-2px); }
 .rail { z-index: 400; }
 
 @font-face { font-family: 'PixIcons'; src: url(data:font/woff;base64,d09GRgABAAAAAAgMAAoAAAAAE4QAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABPUy8yAAABZAAAADgAAABgJk3IGWNtYXAAAAGsAAABCgAAAfyYywPWZ2x5ZgAAAuwAAARHAAAOWPRISGZoZWFkAAAA9AAAADYAAAA2MZDJ/2hoZWEAAAEsAAAAIAAAACQG8QPRaG10eAAAAZwAAAANAAAAMgPoAABsb2NhAAACuAAAADIAAAAyLZEpzm1heHAAAAFMAAAAGAAAACAALwBabmFtZQAABzQAAABUAAAAY4+pqulwb3N0AAAHiAAAAIQAAADcA928GQABAAAAAQAAQ3OAKF8PPPUAAQPoAAAAAOdKQtoAAAAA50pC2gAyAAADtgNrAAAAAwACAAAAAAAAeJxjYGRgYM7+38zAwPyCgYEhhbmFgZEBFTACAGOZA8p4nGNgZGBgkGCIYBBjAAEmBjQAAA17AIp4nGNgZn7BOIGBlYGFgQBoYGBgYmJ4sAHGt7e3t2dgYNj9/z9z9v9mBgbmbIZaNC0KDAwArgMKTXicY37BQCIAAC0wAOwAAAB4nI3RvUoDQRDA8f9dclHjR/RitLG4Tbw5zke4NxDSC6ZKmwcQtPMVQpqU1nYR0uQew+L2IGdjLYLYCSebyQNk4ccyw+4wwwAN1BUNvO3dBgqa5MANEU3arKLMjM3UrAZ+vIiXcS6eBBJJJiOZyEzmSS+RtF/XsONbU9f1/ce6equeqtt1p7wrh+WwbNk/+23f7at9sY/2ofgqPmHT2S6nCXQJOXKBd73NXrqetnoQZcrlzVhxDmaq3G+zUq7iwFecQbxQHEC8VPgQ54p9EE+xBxIoN4FEilOQTHECMlK0QCaKQ5CZ4hhkruhA0lNub4kot7PUKLqQ9hUh3s/zBgR4v+EGXPwDFcxQ+QAAAAAAAABbAJoA8gFeAd0CPwJ4Ap4CxAMBA0MDdAPkBD4EwQUlBXIFwAX0BloGsQcHBywAAHiclVdNaBtHFH5vBmGntV03QinEh1YIUkIFBS+2EA2YUqk5OFgsPdQ+xLCwgZoimlsDVW4yqPjiS+RDQQcdal+KaQmFCPWyLWgPBV1KSgIF5+AeCuvLCiramSHMrlZa7Y+8Hmnm7czO7ryZ773vvYUl+BiAfk8fAIU5eBPegjS8AyvwLuTgffgAPgQFCgC4pmTmRjW1lo2siiOVjOLMUTLZNSWDv1dalmWJ3/CAN+gD9g/p8Qa5zf8kt3kD71TwDi9alsWLLTxo0RuVRAXgGmwA0BO6F6E1pB09o3VMjXTcMAysixr5lHfoPBvSPXYkpezLcYPOa7EFFmes7p0ZpNeymezUycw6NXfuBubkjx1hXcM6G5Jj3sFzUcOcqOE575BjNnRvHbkzZ6k5VhfehscA9GdanInxR7ABn0ikJ6eU9SHpyujxufG1+yym0eA22eb3X2H+Fb/eRKMp268xz3qjDlnc5NebTWfCfbLNbTTIxeYVCkAGHgHQr8hPCfZ1FzahAp+51uFZqOKrqanrMD6z5C/9fp9vlfvlcrlf5luO5FvkX35NVtwp484sQarlqxdYhnUA+iNpXLp7Z89ZH15xe3avwza6rmJJ/tl+21btNtu322rbZvtYUlUVS2yffjOuz8kLUlCTFZiHVWmZZDG0h7EdBvEY29gu5sW3aGw2WY9csB6ts9qo9sgFGjFGk3JXxIFvRcdX/e+W9rxK6+yMdPkJDsRDzJs6HupTBaLfhRHsg4ZuYl48xAE/IV12Ruuhl81ktAn7hs/BY2X8VdM0A3PiL8zxDt3jHffa0DRtJpu9AT84K38RaUcjHKbtJRWKBEoGB/hU3Ku+rHpNtSqe4V1xD5+KZy/J/9X4AjA3soNuQIfxzoP87ex4V9dN8QcOeInWeUniZJo62dYjCqRH3vIiIVeMfSYV8JtUiCPi/Glyvd4mBek1+MRmz23b5o9s1RY38Ym4SQqyo6ryhutUjouRRkIX8jxpKUFMKvjZ3dM86GH+sQmrI3rxR4ZKQ8OcZrAjJ2xO+kMDc4aMWEnCkqbBjUS5xzR/f+7aRJi5wrlHlIya7z2Djy1xq9KyWhVedFOTRstq8aKFBxb7btLyohz2shfnAXHLSpq8hJKZ5UTIOTwej14YSSXCPqNR9KE5xJwm6QPPxYqDUTIkHTQXXB+m78XuI5Ib41By9A3xJjszMW/y0qjVdd0k3SiH9/v+wqUn7MvWprXBkHaBTE0jx1pUG52fiVowN5tHBI38TeejImAglw6cEKKhGWJFoue1hmaQ46jVYPlSdHzZQrKsJ06u4qGOh6x2RXEpjmM8l2KiRYDr0rF+H5TT57yqY14XC6Zp8hPM65jnJU9Pt+fckZOiY01A20RfCxjpCfFZ6ISTHc7dke3oM2bP+3zwhDua6FMhBRYA+Y9+OZ0dBb1WyVinp7gr2mSR21Keku7pVHkN+yejRwB4nC3GQQqAIBQA0fklVJvqBt2iO7iTbiAiIoiCEnj8KHqLYQDFifAS5q+vgYmZEVELws72/8DKYWLXruR2+XAnWzFEOhpHIdO48ARuEpb6AHCXDMZ4nH2NSQ7DIAxF+UlJ53nKMbApTllCpd7I969M9vXiyfqD7Tr3f0bn0KHHAh4DllhhjQ222GGPA4444YwLrrjhjgeeGL2yhOSVUxWvPJHtVOug9I1vMjvVFqIW+jSyRdkKIsUK2RTJL2Msbc9GDl45BnMzz7Q7JNTr/CSRySGWHxEFH6E=) format('woff'); unicode-range: U+2605,U+25B6,U+2715,U+21BB,U+1F381,U+265B,U+2601,U+25BC,U+25B2,U+2726,U+266A,U+2192,U+2694,U+263A,U+2699,U+2620,U+2302,U+2922,U+2921,U+2161,U+BB,U+1F512,U+203A; }
+
+
+/* =====================  v17: INDEX section (heroes / items / monsters sub tabs) + monster index  ===================== */
+.htabs.subtabs { margin-top: -6px; }
+.htabs.subtabs .tab { flex: 1; text-align: center; padding: 7px 8px; font-size: 8px; background: #1b1740; }
+.htabs.subtabs .tab.on { background: #2b2570; border-color: #ffd23f; box-shadow: 0 0 10px #ffd23f55; }
+.foe-hh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; margin: 10px 0 8px; font-size: 9px; color: #ffd23f; background: #231d52; border: 3px solid #000; box-shadow: inset 0 0 0 2px #3a3370; }
+.foe-hh span { color: #cfd2ff; font-size: 8px; }
+.foe-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.foe-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; text-align: center; background: #24204a; border: 3px solid #5a4b9a; box-shadow: inset 0 0 0 3px #3a3370, 4px 4px 0 #0008; }
+.foe-card.boss { border-color: #ff5a5a; box-shadow: inset 0 0 0 3px #5a2a3a, 4px 4px 0 #0008; }
+.foe-card img { image-rendering: pixelated; }
+.foe-card.unknown { opacity: .6; justify-content: center; min-height: 190px; }
+.foe-card.unknown img { filter: brightness(0) opacity(.55); }
+.foe-q { font-size: 26px; color: #8d88c0; text-shadow: 3px 3px 0 #000; }
+.foe-card small { font-size: 7px; line-height: 1.6; color: #cfd2ff; }
+.foe-name { font-size: 10px; line-height: 1.5; color: #fff; text-shadow: 2px 2px 0 #000; }
+.foe-bt { display: inline-block; margin-right: 6px; padding: 1px 4px; font-style: normal; font-size: 7px; color: #fff; background: #d62839; border: 2px solid #000; }
+.foe-where { color: #9fa4d8 !important; }
+.foe-desc { margin: 0; font-size: 8px; line-height: 1.7; color: #e8e8ff; }
+.foe-sk { width: 100%; display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.foe-skh { font-size: 7px; color: #ffd23f; letter-spacing: 1px; }
+.foe-s { display: flex; flex-direction: column; gap: 2px; padding: 5px 6px; text-align: left; background: #15112d; border: 2px solid #000; border-left: 5px solid var(--c, #ff5a5a); }
+.foe-s b { font-size: 8px; color: var(--c, #fff); }
+.foe-s small { font-size: 7px; line-height: 1.6; color: #cfd2ff; }
+@media (max-width: 520px) { .foe-grid { grid-template-columns: 1fr; } .htabs.subtabs .tab { font-size: 7px; padding: 7px 2px; } }

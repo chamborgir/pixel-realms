@@ -1,5 +1,6 @@
 import { GENERATED } from "./roster.js";
 import { CFG } from "./config.js";
+import { balanceUlt, balanceSpd } from "./balance.js";
 
 // Original heroes in three fighting styles. All names and designs are original.
 export const FACTIONS = {
@@ -678,9 +679,18 @@ export const BOSSES = [
     },
 ];
 
+// stats come from rarity + role; hand-made specials and speeds are pulled into their band (balance.js), so a new hero can never be far off its tier
 export const HEROES = [...RAW_HEROES, ...GENERATED].map((h) => {
     const st = statsFor(h.rarity, h.role);
-    return { ...h, hp: st.hp, atk: st.atk, spd: h.spd ?? st.spd };
+    const hero = {
+        ...h,
+        hp: st.hp,
+        atk: st.atk,
+        spd: balanceSpd(h.spd ?? st.spd, h.role),
+        ult: balanceUlt(h.ult),
+    };
+    if (h.ult2) hero.ult2 = balanceUlt(h.ult2, true);
+    return hero;
 });
 
 export const heroById = (id) => HEROES.find((h) => h.id === id);

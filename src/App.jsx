@@ -42,6 +42,8 @@ import {
     normalizeShop,
     needsRefresh,
 } from "./game/shop.js";
+import { addSeen, backfillSeen } from "./game/seen.js";
+
 import {
     addItem,
     equipItem,
@@ -79,6 +81,7 @@ const NEW_SAVE = {
     inv: [],
     equip: {},
     found: {},
+    seen: {},
     uidN: 1,
     shop: null,
     team: [null, null, null, null],
@@ -206,6 +209,12 @@ function normalize(raw) {
     if (!team.some(Boolean)) team[0] = Object.keys(s.owned)[0] || null;
     s.team = team;
     s.shop = normalizeShop(s.shop);
+    s.seen =
+        raw && raw.seen && typeof raw.seen === "object"
+            ? raw.seen
+            : raw
+              ? backfillSeen(s.bestWave)
+              : {}; // monster index: old saves get the worlds they already reached
     return normalizeGear(s);
 }
 
@@ -274,6 +283,7 @@ export default function App() {
             kills = 0,
             bosses = 0;
         const drops = [];
+        const metFoes = []; // enemies that appeared this frame (monster index)
         for (const e of events) {
             if (e.type === "hit")
                 audio.sfx(e.side === "hero" ? "hurt" : e.crit ? "crit" : "hit");
@@ -287,6 +297,7 @@ export default function App() {
                 else if (e.fx === "finale" && e.last) audio.sfx("ultFinale");
             }
             if (e.type === "waveStart" && e.boss) audio.sfx("bossAppear");
+            if (e.type === "waveStart" && e.foes) metFoes.push(...e.foes);
             if (e.type === "waveClear")
                 audio.sfx(e.boss ? "bossClear" : "waveClear");
             if (e.type === "chest") audio.sfx("chest");
@@ -409,6 +420,11 @@ export default function App() {
         effectsRef.current = effectsRef.current.filter(
             (f) => now - f.born < (f.life || 350),
         );
+        if (metFoes.length)
+            setSave((s) => {
+                const seen = addSeen(s.seen, metFoes);
+                return seen === s.seen ? s : { ...s, seen };
+            });
         if (drops.length) {
             dropRef.current = { items: drops, born: now };
             setDropShow((k) => k + 1);

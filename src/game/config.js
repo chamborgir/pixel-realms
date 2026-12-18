@@ -117,8 +117,8 @@ export const CFG = {
     BOSS_ATK_MULT: num("BOSS_ATK_MULT", 2.5),
 
     // ----- enemy tiers: every enemy and boss has a rarity C - SSSR+ (badge + stat multipliers). Higher tiers come with the waves and have more skills -----
-    ENEMY_TIER_WAVES: num("ENEMY_TIER_WAVES", 15), // the typical tier goes up by one every this many waves (wave 1 = mostly C, wave 90 = mostly SSSR+)
-    ENEMY_TIER_SPREAD: num("ENEMY_TIER_SPREAD", 0.7), // bigger = more mix of tiers in one wave, smaller = nearly all the same tier
+    ENEMY_TIER_WAVES: num("ENEMY_TIER_WAVES", 15),
+    ENEMY_TIER_SPREAD: num("ENEMY_TIER_SPREAD", 0.7),
     ENEMY_TIER_HP: json("ENEMY_TIER_HP", {
         C: 1,
         UC: 1.25,
@@ -127,7 +127,7 @@ export const CFG = {
         SSR: 2.8,
         SSSR: 3.7,
         "SSSR+": 5,
-    }), // HP multiplier of each tier
+    }),
     ENEMY_TIER_ATK: json("ENEMY_TIER_ATK", {
         C: 1,
         UC: 1.1,
@@ -136,7 +136,7 @@ export const CFG = {
         SSR: 1.6,
         SSSR: 1.85,
         "SSSR+": 2.2,
-    }), // ATK multiplier of each tier
+    }),
     ENEMY_TIER_REWARD: json("ENEMY_TIER_REWARD", {
         C: 1,
         UC: 1.25,
@@ -145,7 +145,7 @@ export const CFG = {
         SSR: 2.8,
         SSSR: 3.7,
         "SSSR+": 5,
-    }), // gold / gems / XP multiplier of each tier
+    }),
     ENEMY_TIER_SIZE: json("ENEMY_TIER_SIZE", {
         C: 1,
         UC: 1.04,
@@ -154,7 +154,7 @@ export const CFG = {
         SSR: 1.18,
         SSSR: 1.24,
         "SSSR+": 1.3,
-    }), // body size of each tier
+    }),
     ENEMY_TIER_SKILLS: json("ENEMY_TIER_SKILLS", {
         C: 0,
         UC: 0,
@@ -163,7 +163,7 @@ export const CFG = {
         SSR: 2,
         SSSR: 2,
         "SSSR+": 3,
-    }), // how many skills a regular enemy of the tier has
+    }),
     BOSS_TIERS: json("BOSS_TIERS", [
         "SR",
         "SR",
@@ -172,8 +172,9 @@ export const CFG = {
         "SSSR",
         "SSSR",
         "SSSR+",
-    ]), // the tier of the boss of world 1, 2, 3...
-    ENEMY_TIER_BOSS_SHARE: num("ENEMY_TIER_BOSS_SHARE", 0.3), // bosses already have big stats, so they only get this share of their tier's multipliers
+    ]),
+    ENEMY_TIER_BOSS_SHARE: num("ENEMY_TIER_BOSS_SHARE", 0.3),
+    ENEMY_SKILL_DMG_MULT: num("ENEMY_SKILL_DMG_MULT", 1), // 0.5 = enemy skills hit half as hard
 
     // ----- rebirth: when the team reaches the power target the player may reset for permanent reward bonuses -----
     REBIRTH_POWER_BASE: num("REBIRTH_POWER_BASE", 12000), // team power needed for the 1st rebirth
@@ -190,9 +191,10 @@ export const CFG = {
     ITEM_MAX_LEVEL: num("ITEM_MAX_LEVEL", 50), // items level up with gold (no more star ups with duplicates)
     ITEM_LEVEL_BONUS: num("ITEM_LEVEL_BONUS", 0.02), // every item level adds this share of the item's bonus (0.02 = +2% per level, so level 50 = almost double)
     ITEM_LEVEL_COST_MULT: num("ITEM_LEVEL_COST_MULT", 1.5), // an item level costs this many times a hero level (1.5 = 50% more), scaled by the item's bonuses
-    ITEM_SELL_PCT: num("ITEM_SELL_PCT", 0.5), // selling gives back this share of what you paid for the item and of the gold you put into its levels    ITEM_DROP_WAVE: num("ITEM_DROP_WAVE", 0.2), // chance that clearing a normal wave drops an item (0 - 1)
+    ITEM_SELL_PCT: num("ITEM_SELL_PCT", 0.5), // selling gives back this share of what you paid for the item and of the gold you put into its levels
+    ITEM_DROP_WAVE: num("ITEM_DROP_WAVE", 0.2), // chance that clearing a normal wave drops an item (0 - 1)
     ITEM_DROP_BOSS: num("ITEM_DROP_BOSS", 1), // items a boss wave can drop (each one is rolled separately)
-    ITEM_DROP_BOSS_CHANCE: num("ITEM_DROP_BOSS_CHANCE", 0.5), // chance of every boss item to really drop (0.5 = 50 / 50)_BOSS: num("ITEM_DROP_BOSS", 2), // items dropped by a boss wave
+    ITEM_DROP_BOSS_CHANCE: num("ITEM_DROP_BOSS_CHANCE", 0.5), // chance of every boss item to really drop (0.5 = 50 / 50)
     ITEM_DROP_WEIGHTS: json("ITEM_DROP_WEIGHTS", {
         C: 40,
         UC: 30,
